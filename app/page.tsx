@@ -5,14 +5,14 @@ import Link from "next/link";
 
 const primaryServices = [
   {
-    href: "https://prep-your-shift.ggg398.chatgpt.site/private-chefs",
+    href: "/exchange/private-chefs/index.html",
     title: "Private Chef",
     detail: "Breakfast, brunch, dinner parties, vacation meals, retreats and celebrations.",
     cta: "Find a Private Chef",
     style: "from-[#061b3a] via-[#135DFF] to-[#33b8ff]",
   },
   {
-    href: "https://prep-your-shift.ggg398.chatgpt.site/catering",
+    href: "/exchange/catering/index.html",
     title: "Catering",
     detail: "Events, business meals, parties, weddings, brunches, drop-offs, buffets, and full-service food.",
     cta: "Request Catering",
@@ -21,7 +21,7 @@ const primaryServices = [
 ];
 
 const supportCategories = [
-  { href: "https://prep-your-shift.ggg398.chatgpt.site/find-crew", title: "Find Crew", detail: "Post paid work and review applicants for your own crew.", status: "Jobs & shifts" },
+  { href: "/exchange/find-crew/index.html", title: "Find Crew", detail: "Post paid work and review applicants for your own crew.", status: "Jobs & shifts" },
   { href: "/kitchens", title: "Find Space", detail: "Prep kitchens, commissary, cold storage, pop-up space", status: "Coming soon" },
   { href: "/shop", title: "Shop", detail: "The shop is coming soon. Product checkout is not open.", status: "Coming soon" },
 ];
@@ -47,7 +47,7 @@ const marketplaceSections = [
   {
     "title": "Plan Your Service",
     "label": "PLAN YOUR SERVICE",
-    "href": "https://prep-your-shift.ggg398.chatgpt.site/start",
+    "href": "/exchange/start/index.html",
     "detail": "Describe the service, city, dates and headcount. Save your private request link to follow the next step.",
     "cta": "Start my request",
     "note": "No card needed to send a request."
@@ -63,7 +63,7 @@ const marketplaceSections = [
   {
     "title": "Jobs & Shifts",
     "label": "FIND WORK / FIND CREW",
-    "href": "https://prep-your-shift.ggg398.chatgpt.site/jobs",
+    "href": "/exchange/jobs/index.html",
     "detail": "Find paid culinary work, or post a shift and choose the people for your crew.",
     "cta": "Open jobs & shifts",
     "note": "Filter by role, location, date and hourly pay."
@@ -71,7 +71,7 @@ const marketplaceSections = [
   {
     "title": "Prep Your Shift",
     "label": "OUTSOURCE PREPARATION",
-    "href": "https://prep-your-shift.ggg398.chatgpt.site/prep-your-shift",
+    "href": "/exchange/prep-your-shift/index.html",
     "detail": "Hand off cutting, portioning, batch work and packing with your quantities, specifications and deadline.",
     "cta": "Explore prep services",
     "note": "Partner availability and scope must be agreed."
@@ -79,7 +79,7 @@ const marketplaceSections = [
   {
     "title": "Provider Listings",
     "label": "FOR INDEPENDENT BUSINESSES",
-    "href": "https://prep-your-shift.ggg398.chatgpt.site/list-services",
+    "href": "/exchange/list-services/index.html",
     "detail": "Create your business profile with your specialties, menus, service area and photos.",
     "cta": "Create my provider profile",
     "note": "Save and edit your profile now. New public listings are not available yet."
@@ -87,7 +87,7 @@ const marketplaceSections = [
   {
     "title": "Classes & Workshops",
     "label": "LEARN / TEACH",
-    "href": "https://prep-your-shift.ggg398.chatgpt.site/classes",
+    "href": "/exchange/classes/index.html",
     "detail": "Explore culinary skills and send a class inquiry, or list the subjects and formats you teach.",
     "cta": "Explore classes",
     "note": "Ask the instructor about dates, group size and pricing."
@@ -107,7 +107,7 @@ export default function Home() {
             <a href="#services" className="rounded-full px-3 py-2 hover:bg-[#eaf3ff] hover:text-[#135DFF]">Private Chef</a>
             <a href="#services" className="rounded-full px-3 py-2 hover:bg-[#eaf3ff] hover:text-[#135DFF]">Catering</a>
             <a href="#marketplace" className="rounded-full px-3 py-2 hover:bg-[#eaf3ff] hover:text-[#135DFF]">Marketplace</a>
-            <a href="https://prep-your-shift.ggg398.chatgpt.site/start" className="rounded-full bg-[#135DFF] px-4 py-2 text-white hover:bg-[#104de0]">Start Request</a>
+            <a href="/exchange/start/index.html" className="rounded-full bg-[#135DFF] px-4 py-2 text-white hover:bg-[#104de0]">Start Request</a>
           </nav>
         </div>
       </header>
@@ -272,7 +272,7 @@ export default function Home() {
           <p className="mt-2 text-sm leading-6 text-slate-600">Tell us the service, city, date, guest count and the details that matter to you.</p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="https://prep-your-shift.ggg398.chatgpt.site/start" className="rounded-2xl bg-[#135DFF] px-6 py-4 text-sm font-black text-white shadow-lg shadow-blue-800/20 hover:bg-[#104de0]">Start my request →</a>
+            <a href="/exchange/start/index.html" className="rounded-2xl bg-[#135DFF] px-6 py-4 text-sm font-black text-white shadow-lg shadow-blue-800/20 hover:bg-[#104de0]">Start my request →</a>
             <a href="https://prep-your-shift.ggg398.chatgpt.site/my-request" className="rounded-2xl border border-slate-300 bg-white px-6 py-4 text-sm font-bold text-slate-700">Return to my request</a>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-600">The request builder saves your details and gives you a private link. Sending a request does not reserve a provider or collect payment.</p>
