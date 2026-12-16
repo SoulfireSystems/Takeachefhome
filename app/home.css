@@ -1,0 +1,26 @@
+.tach{background:#f5f8fc;color:#0b213f;min-height:100vh;--blue:#135dff;--navy:#092950}
+.tach .wrap{width:min(80rem,94%);margin:auto}
+.tach a{color:#114abf;font-weight:700;text-underline-offset:.2rem}.tach a:hover{text-decoration:underline}.tach :focus-visible{outline:3px solid #f5b628;outline-offset:3px}.tach .skip{position:absolute;left:-9999px}.tach .skip:focus{left:1rem;top:1rem;background:white;padding:1rem;z-index:2}
+.tach header{background:white}.tach .top,.tach nav,.tach .strip,.tach .actions,.tach .sectionHead,.tach footer,.tach .iconrow{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+.tach .top,.tach .sectionHead,.tach .iconrow{justify-content:space-between}.tach .top{padding:.65rem 0}
+.tach .top img{width:12rem;height:auto}.tach .top nav{font-size:.95rem}.tach .top a{color:var(--navy)}.tach .top .outline{color:#114abf;border:1px solid #c4d8fc;border-radius:2rem;padding:.65rem 1.2rem}
+.tach .marquee{background:var(--navy)}.tach .strip{min-height:3rem;color:white;gap:.8rem;flex-wrap:nowrap;font-size:.93rem;padding:.45rem 0}
+.tach .strip b,.tach .tag{color:#ffda7a;text-transform:uppercase;letter-spacing:.1em;font-weight:800;font-size:.875rem}
+.tach .strip a{color:white;flex:1;font-weight:500}.tach .strip span{margin-left:.4rem;text-decoration:underline;font-weight:700}
+.tach .strip button{font-size:.9rem;padding:.15rem .55rem;border:1px solid #67809e;border-radius:1rem}
+.tach .hero{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;padding:2rem 0 1.4rem}
+.tach .hero h1,.tach .sectionHead h2{font:700 clamp(3.2rem,5.2vw,4.8rem)/.98 Georgia,serif;letter-spacing:-.05em;margin:.6rem 0}
+.tach .hero p{font-size:1.08rem;line-height:1.5;color:#3d526d;max-width:54ch}.tach .hero .tag{color:#104fc9;font-size:.875rem}
+.tach .actions{margin-top:1.15rem;gap:1.15rem}.tach .solid{color:white;background:#1158ee;border-radius:.6rem;padding:.85rem 1.25rem}.tach .solid:hover{background:#0e44bb}
+.tach .photo{position:relative;overflow:hidden;border-radius:1rem;display:block;min-height:100%}
+.tach .photo img{position:absolute;width:100%;height:100%;object-fit:cover}.tach .photo span{display:flex;flex-wrap:wrap;gap:.25rem 1rem;justify-content:space-between;position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#071d38e8 90%);padding:4rem 1.4rem 1rem;color:white}.tach .photo b{color:#ffda7a;text-decoration:underline}
+.tach .sectionHead h2{font-size:clamp(1.65rem,3vw,2.15rem);line-height:1.2;letter-spacing:-.035em}.tach .sectionHead{margin-bottom:.5rem}
+.tach .gridboard{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #cddbec;gap:1px;background:#cddbec;border-radius:1rem;overflow:hidden}
+.tach .item{background:white;padding:1.05rem;color:var(--navy);font-weight:400}.tach .item:hover{background:#eff5ff;text-decoration:none}.tach .item:focus-visible{outline-offset:-4px}
+.tach .iconrow{gap:.3rem}.tach .iconrow svg{width:2.25rem;color:var(--blue)}.tach .iconrow span{font-size:.825rem;font-weight:700;color:#82500a}
+.tach .item h3{font-size:1.13rem;font-weight:780;letter-spacing:-.025em;margin:.4rem 0 .18rem}.tach .item p{line-height:1.4;color:#435a75;font-size:1rem}
+.tach .trade{background:#e7efff;padding:1rem 1.3rem;margin:1.1rem 0;border-radius:.8rem;justify-content:space-between}.tach .beta,.tach footer{font-size:.925rem;color:#415675}
+.tach footer{margin-top:1.5rem!important;padding:1.5rem 0;border-top:1px solid #cddbec}.tach footer span{margin-right:auto}
+@media(max-width:1050px){.tach .gridboard{grid-template-columns:repeat(3,1fr)}.tach .top nav{gap:1rem}.tach .hero{gap:1.5rem}}
+@media(max-width:830px){.tach .wrap{width:91%}.tach .top{gap:.6rem}.tach .top img{width:10rem}.tach .top nav{gap:.7rem 1.1rem}.tach .top nav a{font-size:.92rem}.tach .strip b{display:none}.tach .hero{grid-template-columns:1fr;gap:1.4rem;padding-top:1.4rem}.tach .photo{height:clamp(9rem,35vw,16rem)}.tach .gridboard{grid-template-columns:1fr 1fr}.tach .trade,.tach footer{gap:.8rem 1rem}.tach .trade strong{width:100%}.tach .item{padding:.95rem}.tach .strip{min-height:4.8rem;gap:.4rem}.tach .strip a{font-size:.9rem}.tach .strip span{margin:0}.tach .sectionHead{gap:.4rem}.tach .actions{gap:.85rem}.tach .photo span{font-size:.9rem}}
+@media(max-width:500px){.tach .top nav{display:grid;grid-template-columns:repeat(3,auto);width:100%;justify-content:space-between;gap:.35rem}.tach .top .outline{position:absolute;right:4.5%;top:1rem}.tach .top nav a:nth-child(4){display:none}.tach .hero h1{font-size:clamp(2.7rem,11.8vw,3.5rem)}.tach .item h3{font-size:1.03rem;line-height:1.25}.tach .iconrow span{font-size:.8rem}.tach .item{padding:.75rem}.tach .item p{font-size:.95rem}.tach .solid{padding:.75rem .9rem}.tach .actions,.tach .sectionHead a{font-size:.94rem}.tach .strip button{padding:.4rem}.tach .photo span{padding-inline:.9rem}}

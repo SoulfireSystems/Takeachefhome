@@ -1,0 +1,60 @@
+{
+  "slug": "find-crew",
+  "title": "Find Crew",
+  "brief": "Build a team for a paid shift.",
+  "headline": "Put the right crew on the clock.",
+  "description": "Set roles, paid hours, headcount and location. Review applicants before confirming anyone for a shift.",
+  "question": "What’s the timeline?",
+  "mode": "navigate",
+  "options": [
+    [
+      "Plan a shift",
+      "/talent?view=post",
+      "Specify tasks, start and end times, hourly pay, dress code and site access.",
+      "Build my shift"
+    ],
+    [
+      "I need help today",
+      "/talent?view=rush",
+      "Give a clear arrival window and the rate for each role. Availability depends on applicants.",
+      "Plan a rush shift"
+    ],
+    [
+      "Set up my business",
+      "/talent?view=business",
+      "Add the operator name, service area and type of kitchen you run.",
+      "Set up my operator profile"
+    ]
+  ],
+  "related": [
+    "Outsource a prep list",
+    "/exchange/prep-your-shift/index.html"
+  ],
+  "guide": {
+    "heading": "Build the right team",
+    "cards": [
+      [
+        "Choose your roles",
+        "Specify headcount, tasks, arrival time, dress code and paid hours for each role."
+      ],
+      [
+        "Set clear pay",
+        "Show the rate and pay basis. Confirm requirements with each applicant."
+      ],
+      [
+        "Confirm the crew",
+        "Selection, worker acceptance and a confirmed assignment are different steps."
+      ]
+    ],
+    "calc": [
+      "Crew hours planner",
+      "Workers at the same schedule",
+      "Paid hours per worker",
+      "Total paid worker-hours",
+      3,
+      6,
+      1000,
+      168
+    ]
+  }
+}

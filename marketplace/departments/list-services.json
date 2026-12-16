@@ -1,0 +1,56 @@
+{
+  "slug": "list-services",
+  "title": "Provider Listings",
+  "brief": "Offer a service and manage inquiries.",
+  "headline": "Show people what you do.",
+  "description": "Build your business profile and keep your service area, menus, availability and photos together. New listings stay private until publication is available.",
+  "question": "How do you work?",
+  "mode": "navigate",
+  "options": [
+    [
+      "I sell a food service",
+      "/list-services",
+      "Choose every service you offer, list your minimums and upload photos you own.",
+      "Create my profile"
+    ],
+    [
+      "I teach classes",
+      "/list-services",
+      "Select the classes you teach and describe format, group sizes, equipment and travel.",
+      "Create a teaching profile"
+    ],
+    [
+      "I prepare ingredients",
+      "/prep-your-shift/partner",
+      "Set capabilities, volumes, turnaround and handoff options for Prep Partner review.",
+      "Apply as a Prep Partner"
+    ],
+    [
+      "I already have a profile",
+      "/account?section=profiles",
+      "Review your saved profiles, availability and account settings.",
+      "Manage profiles"
+    ]
+  ],
+  "related": [
+    "Looking for work? Join Talent",
+    "/talent"
+  ],
+  "guide": {
+    "heading": "Turn your skills into a storefront",
+    "cards": [
+      [
+        "Show your work",
+        "Add your actual services, portfolio photos, specialties and service area."
+      ],
+      [
+        "Set your own terms",
+        "Describe minimums, availability, pricing basis and service limitations."
+      ],
+      [
+        "Stay ready to reply",
+        "Keep your private profile and inbox organized. Draft profiles are not published listings."
+      ]
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "slug": "classes",
+  "title": "Cooking Classes",
+  "brief": "Learn hands-on, alone or with a group.",
+  "headline": "Learn by making it.",
+  "description": "Pick a skill and tell the instructor who’s cooking, how much experience they have and what equipment is available.",
+  "question": "What do you want to learn?",
+  "mode": "request",
+  "options": [
+    [
+      "Private or group lesson",
+      "Classes + Culinary Learning",
+      "Share the topic, skill level and whether everyone needs their own station."
+    ],
+    [
+      "Pasta from scratch",
+      "Fresh Pasta + Ravioli Classes",
+      "Mention kitchen space, pasta rollers and any egg or wheat restrictions."
+    ],
+    [
+      "Bread and sourdough",
+      "Bread + Sourdough Classes",
+      "Ask whether you’ll take home a starter or need to prepare dough in advance."
+    ],
+    [
+      "Sushi or dumplings",
+      "Sushi + Dumpling Workshops",
+      "Ask about ingredients, tools and whether this is a demonstration or hands-on workshop."
+    ]
+  ],
+  "related": [
+    "Teach a class",
+    "/exchange/list-services/index.html"
+  ],
+  "guide": {
+    "heading": "Bring the classroom to the kitchen",
+    "cards": [
+      [
+        "Learn at your pace",
+        "Choose beginner or advanced lessons; ask what each guest will make."
+      ],
+      [
+        "Make it a group event",
+        "Plan family lessons or team building around space, equipment and participation."
+      ],
+      [
+        "Prepare for class",
+        "Confirm ingredients, equipment, timing and any prerequisites with your instructor."
+      ]
+    ],
+    "calc": [
+      "Class practice planner",
+      "Participants",
+      "Practice rounds per participant",
+      "Participant-rounds",
+      12,
+      2,
+      1000,
+      20
+    ]
+  }
+}

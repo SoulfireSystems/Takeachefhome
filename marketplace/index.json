@@ -1,0 +1,93 @@
+[
+  {
+    "slug": "private-chefs",
+    "title": "Private Chefs",
+    "brief": "Dinner at home, brunch or a weekend away.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "catering",
+    "title": "Catering",
+    "brief": "Weddings, meetings, buffets and drop-offs.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "meal-prep",
+    "title": "Meal Prep",
+    "brief": "Meals for the week, made for your household.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "food-trucks",
+    "title": "Food Trucks",
+    "brief": "Mobile kitchens, coffee carts and dessert stops.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "experiences",
+    "title": "Experiences",
+    "brief": "Chef’s tables, live stations and tastings.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "classes",
+    "title": "Cooking Classes",
+    "brief": "Learn hands-on, alone or with a group.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "jobs",
+    "title": "Jobs & Shifts",
+    "brief": "Find paid work or bring in a crew.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "prep-your-shift",
+    "title": "Prep Your Shift™",
+    "brief": "Cutting, portioning and batch work to your specs.",
+    "soon": false,
+    "category": true
+  },
+  {
+    "slug": "kitchens",
+    "title": "Kitchens & Storage",
+    "brief": "Commercial kitchens, commissaries and Cold Grid™.",
+    "soon": true,
+    "category": true
+  },
+  {
+    "slug": "shop",
+    "title": "Chef Gear & Shop",
+    "brief": "Tools, apparel and event equipment.",
+    "soon": true,
+    "category": true
+  },
+  {
+    "slug": "start",
+    "title": "Plan Your Service",
+    "brief": "One place to begin a request.",
+    "soon": false,
+    "category": false
+  },
+  {
+    "slug": "find-crew",
+    "title": "Find Crew",
+    "brief": "Build a team for a paid shift.",
+    "soon": false,
+    "category": false
+  },
+  {
+    "slug": "list-services",
+    "title": "Provider Listings",
+    "brief": "Offer a service and manage inquiries.",
+    "soon": false,
+    "category": false
+  }
+]

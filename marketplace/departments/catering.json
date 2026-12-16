@@ -1,0 +1,62 @@
+{
+  "slug": "catering",
+  "title": "Catering",
+  "brief": "Weddings, meetings, buffets and drop-offs.",
+  "headline": "Feed the whole room.",
+  "description": "From lunch at the office to a late-night send-off, start with how you want the food served.",
+  "question": "What are you planning?",
+  "mode": "request",
+  "options": [
+    [
+      "Buffet or staffed event",
+      "Catering",
+      "Tell the caterer about setup, servers, rentals and when the room must be cleared."
+    ],
+    [
+      "Delivery only",
+      "Drop-off Catering",
+      "Mention where to unload, when guests will eat and whether you need serving utensils."
+    ],
+    [
+      "Office or team meals",
+      "Corporate Food Service",
+      "Include individual boxes or trays, diet labels and any building check-in requirements."
+    ],
+    [
+      "Wedding reception",
+      "Weddings",
+      "Share the reception timeline, venue kitchen access and your plans for cocktail hour."
+    ]
+  ],
+  "related": [
+    "Browse catering",
+    "/service/catering"
+  ],
+  "guide": {
+    "heading": "Build an event worth remembering",
+    "cards": [
+      [
+        "The occasion",
+        "Weddings, office lunches, celebrations and community gatherings. Choose the service style first."
+      ],
+      [
+        "The service",
+        "Drop-off, buffet or staffed service: confirm setup time, serving equipment and cleanup."
+      ],
+      [
+        "The quote",
+        "Ask for menu, staffing, delivery, rentals and any extras as separate inclusions."
+      ]
+    ],
+    "calc": [
+      "Event meal planner",
+      "Guests per service",
+      "Meal services",
+      "Guest-meals",
+      50,
+      1,
+      10000,
+      365
+    ]
+  }
+}
