@@ -31,5 +31,32 @@
   "related": [
     "Want to learn a skill instead?",
     "/exchange/classes/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "Go beyond a reservation",
+    "cards": [
+      [
+        "Taste something new",
+        "Explore tasting tables, supper clubs and cultural food traditions."
+      ],
+      [
+        "Get involved",
+        "Ask about interactive cooking, demonstrations, stations and guest participation."
+      ],
+      [
+        "Set the scene",
+        "Share group size, atmosphere, venue and any accessibility requirements."
+      ]
+    ],
+    "calc": [
+      "Tasting planner",
+      "Guests",
+      "Courses or tasting rounds",
+      "Individual tastings",
+      8,
+      5,
+      10000,
+      30
+    ]
+  }
 }

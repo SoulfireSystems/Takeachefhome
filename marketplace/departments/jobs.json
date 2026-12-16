@@ -35,5 +35,32 @@
   "related": [
     "Explore the Talent Network",
     "/talent"
-  ]
+  ],
+  "guide": {
+    "heading": "Find work that fits",
+    "cards": [
+      [
+        "Before applying",
+        "Check pay, paid hours, role, travel, employer and work requirements."
+      ],
+      [
+        "Your Passport",
+        "Keep skills, service area and availability up to date in your Talent profile."
+      ],
+      [
+        "After applying",
+        "An application is not a confirmed shift. Wait for selection and confirmation."
+      ]
+    ],
+    "calc": [
+      "Shift earnings estimate (whole dollars and hours)",
+      "Hourly pay ($)",
+      "Paid hours",
+      "Estimated gross wages ($)",
+      25,
+      8,
+      10000,
+      168
+    ]
+  }
 }

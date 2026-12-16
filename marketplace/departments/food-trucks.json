@@ -31,5 +31,32 @@
   "related": [
     "Browse food trucks",
     "/service/food-trucks"
-  ]
+  ],
+  "guide": {
+    "heading": "Make room for mobile food",
+    "cards": [
+      [
+        "Host-paid service",
+        "Agree on minimums, menu limits and how guests receive their meals."
+      ],
+      [
+        "Guest-paid events",
+        "Discuss expected attendance, competing vendors, peak service hours and sales terms."
+      ],
+      [
+        "Site readiness",
+        "Confirm parking, power, water, local permits and a weather plan with the operator."
+      ]
+    ],
+    "calc": [
+      "Mobile service planner",
+      "Guests expected to order",
+      "Portions per guest",
+      "Estimated portions",
+      100,
+      1,
+      10000,
+      10
+    ]
+  }
 }

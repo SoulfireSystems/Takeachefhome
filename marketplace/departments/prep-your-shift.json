@@ -35,5 +35,32 @@
   "related": [
     "Need someone on your crew?",
     "/exchange/find-crew/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "Send the spec, not the guesswork",
+    "cards": [
+      [
+        "Before the handoff",
+        "List ingredients, amounts, exact cuts, ingredient ownership and approved recipe version."
+      ],
+      [
+        "During production",
+        "Agree on yield, substitutions, packaging, labeling and a pickup window."
+      ],
+      [
+        "At collection",
+        "Check the actual quantity and specification before accepting completed work."
+      ]
+    ],
+    "calc": [
+      "Batch quantity planner",
+      "Whole pounds per batch",
+      "Number of batches",
+      "Total pounds",
+      20,
+      4,
+      10000,
+      1000
+    ]
+  }
 }

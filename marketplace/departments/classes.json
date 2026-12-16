@@ -31,5 +31,32 @@
   "related": [
     "Teach a class",
     "/exchange/list-services/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "Bring the classroom to the kitchen",
+    "cards": [
+      [
+        "Learn at your pace",
+        "Choose beginner or advanced lessons; ask what each guest will make."
+      ],
+      [
+        "Make it a group event",
+        "Plan family lessons or team building around space, equipment and participation."
+      ],
+      [
+        "Prepare for class",
+        "Confirm ingredients, equipment, timing and any prerequisites with your instructor."
+      ]
+    ],
+    "calc": [
+      "Class practice planner",
+      "Participants",
+      "Practice rounds per participant",
+      "Participant-rounds",
+      12,
+      2,
+      1000,
+      20
+    ]
+  }
 }
