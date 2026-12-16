@@ -1,0 +1,39 @@
+{
+  "slug": "jobs",
+  "title": "Jobs & Shifts",
+  "brief": "Find paid work or bring in a crew.",
+  "headline": "Put your skills to work.",
+  "description": "Browse paid shifts or build a Talent Passport for longer-term opportunities. Check pay, hours and travel before you apply.",
+  "question": "Where do you want to begin?",
+  "mode": "navigate",
+  "options": [
+    [
+      "Find a paid shift",
+      "/talent?view=search",
+      "Filter by role, market and pay. Open a listing to check arrival time and requirements.",
+      "Search shifts"
+    ],
+    [
+      "Join the Talent Network",
+      "/talent/passport",
+      "Add skills, preferred roles, service area and availability to your Talent Passport.",
+      "Create my Passport"
+    ],
+    [
+      "Check my opportunities",
+      "/talent/home",
+      "Open your Talent Home to see your profile and opportunities available to you.",
+      "Open Talent Home"
+    ],
+    [
+      "Hire people for a shift",
+      "/exchange/find-crew/index.html",
+      "Plan roles and paid hours, then review responses before choosing a crew.",
+      "Find crew"
+    ]
+  ],
+  "related": [
+    "Explore the Talent Network",
+    "/talent"
+  ]
+}

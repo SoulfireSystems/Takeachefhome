@@ -1,0 +1,30 @@
+{
+  "slug": "meal-prep",
+  "title": "Meal Prep",
+  "brief": "Meals for the week, made for your household.",
+  "headline": "A week of dinners, handled.",
+  "description": "Decide how many servings you need, how often and whether you want individual meals or family trays.",
+  "question": "What would help this week?",
+  "mode": "request",
+  "options": [
+    [
+      "Individual meals",
+      "Meal Prep",
+      "Include the number of lunches and dinners, pickup or delivery, and any foods to leave out."
+    ],
+    [
+      "Family trays",
+      "Family Meals",
+      "Note how many people share each tray and whether the menu needs to work for children."
+    ],
+    [
+      "High-protein meals",
+      "High-Protein Meal Prep",
+      "Share portion preferences, ingredients you like and how often you want a new menu."
+    ]
+  ],
+  "related": [
+    "Need ingredients cut to spec?",
+    "/exchange/prep-your-shift/index.html"
+  ]
+}

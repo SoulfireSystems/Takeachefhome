@@ -1,0 +1,51 @@
+{
+  "slug": "shop",
+  "title": "Chef Gear & Shop",
+  "brief": "Tools, apparel and event equipment.",
+  "headline": "Pack like a pro.",
+  "description": "The shop is coming soon. Make a packing list for your next job. Prices, inventory and checkout will open with approved sellers.",
+  "question": "Choose a packing list.",
+  "mode": "checklist",
+  "options": [
+    [
+      "Chef’s roll",
+      [
+        "Knives and guards",
+        "Cutting boards and towels",
+        "Thermometer and timer",
+        "Peeler, tongs and spatulas"
+      ]
+    ],
+    [
+      "Catering kit",
+      [
+        "Food carriers and pans",
+        "Serving utensils",
+        "Menu cards and labels",
+        "Table linens and cleanup supplies"
+      ]
+    ],
+    [
+      "Workwear",
+      [
+        "Chef coat or uniform",
+        "Apron and spare towels",
+        "Work shoes",
+        "Hair covering"
+      ]
+    ],
+    [
+      "Mobile service",
+      [
+        "Transport bins and cart",
+        "Extension equipment approved by venue",
+        "Serviceware and takeaway supplies",
+        "Portable handwashing supplies"
+      ]
+    ]
+  ],
+  "related": [
+    "Browse the marketplace",
+    "/#marketplace"
+  ]
+}
