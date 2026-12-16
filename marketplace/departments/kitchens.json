@@ -47,5 +47,32 @@
   "related": [
     "Explore prep services",
     "/exchange/prep-your-shift/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "Find the right footprint",
+    "cards": [
+      [
+        "Production space",
+        "Plan equipment, workspace, time slots, loading and facility requirements."
+      ],
+      [
+        "Cold Grid™",
+        "Identify chilled or frozen space, capacity, receiving hours and monitoring."
+      ],
+      [
+        "Host requirements",
+        "Ask about permits, insurance, cleaning and access. Reservations are not open yet."
+      ]
+    ],
+    "calc": [
+      "Space-time planner",
+      "Stations needed",
+      "Whole hours per station",
+      "Station-hours",
+      2,
+      4,
+      1000,
+      168
+    ]
+  }
 }

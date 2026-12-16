@@ -47,5 +47,32 @@
   "related": [
     "Browse the marketplace",
     "/#marketplace"
-  ]
+  ],
+  "guide": {
+    "heading": "Pack for the job ahead",
+    "cards": [
+      [
+        "Start with your kit",
+        "Keep personal tools, protective storage and workwear organized."
+      ],
+      [
+        "Scale to the event",
+        "Plan service equipment, transport, labeling and cleanup supplies."
+      ],
+      [
+        "Check before you buy",
+        "Confirm actual seller, condition, dimensions, delivery and returns when the shop opens."
+      ]
+    ],
+    "calc": [
+      "Equipment planning estimate",
+      "Units needed",
+      "Budget per unit (whole dollars)",
+      "Planned spend ($)",
+      4,
+      25,
+      10000,
+      100000
+    ]
+  }
 }

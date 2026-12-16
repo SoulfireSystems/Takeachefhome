@@ -47,5 +47,22 @@
   "related": [
     "Return to my request",
     "/my-request"
-  ]
+  ],
+  "guide": {
+    "heading": "A clear request gets a better reply",
+    "cards": [
+      [
+        "Start small",
+        "Choose a service, your city, preferred date and group size."
+      ],
+      [
+        "Add what matters",
+        "A rough budget and essential requirements help providers assess your request."
+      ],
+      [
+        "Stay connected",
+        "Return to My Request for the actual status and replies. A request is not a booking."
+      ]
+    ]
+  }
 }

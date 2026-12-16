@@ -35,5 +35,22 @@
   "related": [
     "Looking for work? Join Talent",
     "/talent"
-  ]
+  ],
+  "guide": {
+    "heading": "Turn your skills into a storefront",
+    "cards": [
+      [
+        "Show your work",
+        "Add your actual services, portfolio photos, specialties and service area."
+      ],
+      [
+        "Set your own terms",
+        "Describe minimums, availability, pricing basis and service limitations."
+      ],
+      [
+        "Stay ready to reply",
+        "Keep your private profile and inbox organized. Draft profiles are not published listings."
+      ]
+    ]
+  }
 }

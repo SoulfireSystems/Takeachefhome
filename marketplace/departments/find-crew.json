@@ -29,5 +29,32 @@
   "related": [
     "Outsource a prep list",
     "/exchange/prep-your-shift/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "Build the right team",
+    "cards": [
+      [
+        "Choose your roles",
+        "Specify headcount, tasks, arrival time, dress code and paid hours for each role."
+      ],
+      [
+        "Set clear pay",
+        "Show the rate and pay basis. Confirm requirements with each applicant."
+      ],
+      [
+        "Confirm the crew",
+        "Selection, worker acceptance and a confirmed assignment are different steps."
+      ]
+    ],
+    "calc": [
+      "Crew hours planner",
+      "Workers at the same schedule",
+      "Paid hours per worker",
+      "Total paid worker-hours",
+      3,
+      6,
+      1000,
+      168
+    ]
+  }
 }
