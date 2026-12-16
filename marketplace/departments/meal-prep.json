@@ -26,5 +26,32 @@
   "related": [
     "Need ingredients cut to spec?",
     "/exchange/prep-your-shift/index.html"
-  ]
+  ],
+  "guide": {
+    "heading": "A better week starts here",
+    "cards": [
+      [
+        "Individual portions",
+        "Tell your provider how many lunches and dinners you want and what you enjoy eating."
+      ],
+      [
+        "Family trays",
+        "Agree on portions, packaging, pickup or delivery, and storage instructions."
+      ],
+      [
+        "A repeat routine",
+        "Discuss a recurring menu and schedule directly. A request is not a subscription."
+      ]
+    ],
+    "calc": [
+      "Weekly portion planner",
+      "People",
+      "Meals per person per week",
+      "Portions per week",
+      2,
+      5,
+      1000,
+      35
+    ]
+  }
 }
