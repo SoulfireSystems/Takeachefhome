@@ -18,6 +18,7 @@ const nextConfig = {
   async headers(){return [
     {source:'/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'},{key:'X-Frame-Options',value:'DENY'}]},
     {source:'/talent/connect',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
+    {source:'/talent/passport',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
     {source:'/api/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'}]}
   ];}
 };
