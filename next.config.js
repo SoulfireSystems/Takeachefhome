@@ -14,6 +14,11 @@ const nextConfig = {
     {source:'/post-a-lead',destination:MARKETPLACE_ORIGIN+'/start'},
     {source:'/messages',destination:MARKETPLACE_ORIGIN+'/account?section=messages'},
     {source:'/inbox',destination:MARKETPLACE_ORIGIN+'/account?section=messages'}
-  ],afterFiles:[],fallback:[]};}
+  ],afterFiles:[],fallback:[]};},
+  async headers(){return [
+    {source:'/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'},{key:'X-Frame-Options',value:'DENY'}]},
+    {source:'/talent/connect',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
+    {source:'/api/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'}]}
+  ];}
 };
 module.exports=nextConfig;
