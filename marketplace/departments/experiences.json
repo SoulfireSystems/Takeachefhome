@@ -1,0 +1,63 @@
+{
+  "slug": "experiences",
+  "title": "Experiences",
+  "brief": "Chef’s tables, live stations and tastings.",
+  "headline": "Give dinner a storyline.",
+  "description": "Plan something guests can watch, taste or help create. Choose a format and describe the moment you have in mind.",
+  "question": "Choose the occasion.",
+  "mode": "request",
+  "options": [
+    [
+      "Chef’s tasting table",
+      "Private Chef",
+      "Tell the chef how many courses you imagine, what to showcase and how much storytelling you want."
+    ],
+    [
+      "Live hibachi",
+      "Hibachi + Teppanyaki",
+      "Discuss seating, outdoor space, the venue’s cooking rules and how many rounds you’ll need."
+    ],
+    [
+      "Pizza party",
+      "Pizza Ovens + Pizza Parties",
+      "Share your space, preferred toppings and whether guests will stretch their own dough."
+    ],
+    [
+      "Afternoon tea",
+      "Tea Parties + High Tea",
+      "Include the mix of savory and sweet bites, table settings and tea preferences."
+    ]
+  ],
+  "related": [
+    "Want to learn a skill instead?",
+    "/exchange/classes/index.html"
+  ],
+  "guide": {
+    "heading": "Go beyond a reservation",
+    "cards": [
+      [
+        "Taste something new",
+        "Explore tasting tables, supper clubs and cultural food traditions."
+      ],
+      [
+        "Get involved",
+        "Ask about interactive cooking, demonstrations, stations and guest participation."
+      ],
+      [
+        "Set the scene",
+        "Share group size, atmosphere, venue and any accessibility requirements."
+      ]
+    ],
+    "calc": [
+      "Tasting planner",
+      "Guests",
+      "Courses or tasting rounds",
+      "Individual tastings",
+      8,
+      5,
+      10000,
+      30
+    ]
+  }
+}
+

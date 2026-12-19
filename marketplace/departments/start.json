@@ -1,0 +1,69 @@
+{
+  "slug": "start",
+  "title": "Plan Your Service",
+  "brief": "One place to begin a request.",
+  "headline": "What’s on your plate?",
+  "description": "Choose the closest fit. You can review the details before you send anything. A request is free and leaves the date open until you agree on terms.",
+  "question": "What do you need?",
+  "mode": "navigate",
+  "options": [
+    [
+      "A chef or caterer",
+      "/start",
+      "Start with your location, date, headcount and budget. Sign in to keep replies together.",
+      "Start my request"
+    ],
+    [
+      "Meals for the week",
+      "/exchange/meal-prep/index.html",
+      "Plan individual portions, family trays or a recurring menu.",
+      "Plan meals"
+    ],
+    [
+      "A food truck",
+      "/exchange/food-trucks/index.html",
+      "Decide who pays and how many people you expect.",
+      "Choose a truck"
+    ],
+    [
+      "A class or experience",
+      "/exchange/classes/index.html",
+      "Book a lesson or explore tastings and live cooking from Experiences.",
+      "Explore classes"
+    ],
+    [
+      "An immersive dinner",
+      "/exchange/experiences/index.html",
+      "Choose an interactive station or a hosted tasting.",
+      "Explore experiences"
+    ],
+    [
+      "Extra hands or prep work",
+      "/post-a-need",
+      "Choose paid staff for a shift or a Prep Partner for ingredients prepared to spec.",
+      "Choose work type"
+    ]
+  ],
+  "related": [
+    "Return to my request",
+    "/my-request"
+  ],
+  "guide": {
+    "heading": "A clear request gets a better reply",
+    "cards": [
+      [
+        "Start small",
+        "Choose a service, your city, preferred date and group size."
+      ],
+      [
+        "Add what matters",
+        "A rough budget and essential requirements help providers assess your request."
+      ],
+      [
+        "Stay connected",
+        "Return to My Request for the actual status and replies. A request is not a booking."
+      ]
+    ]
+  }
+}
+

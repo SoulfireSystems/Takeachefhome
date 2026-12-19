@@ -15,10 +15,13 @@ const nextConfig = {
     {source:'/messages',destination:MARKETPLACE_ORIGIN+'/account?section=messages'},
     {source:'/inbox',destination:MARKETPLACE_ORIGIN+'/account?section=messages'}
   ],afterFiles:[],fallback:[]};},
+  async redirects(){return [
+    {source:'/exchange',destination:'/',permanent:false},
+    {source:'/exchange/:slug(private-chefs|catering|meal-prep|food-trucks|experiences|classes|jobs|prep-your-shift|kitchens|shop|start|find-crew|list-services)',destination:'/exchange/:slug/index.html',permanent:false}
+  ];},
   async headers(){return [
     {source:'/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'},{key:'X-Frame-Options',value:'DENY'}]},
     {source:'/talent/connect',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
-    {source:'/talent/passport',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
     {source:'/api/talent/:path*',headers:[{key:'Cache-Control',value:'private, no-store'}]}
   ];}
 };

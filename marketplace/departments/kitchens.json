@@ -1,0 +1,79 @@
+{
+  "slug": "kitchens",
+  "title": "Kitchens & Storage",
+  "brief": "Commercial kitchens, commissaries and Cold Grid™.",
+  "headline": "Plan your next kitchen.",
+  "description": "Kitchen rentals and Cold Grid™ storage are coming soon. Build a space checklist here while reservations are closed.",
+  "question": "Which space do you need?",
+  "mode": "checklist",
+  "options": [
+    [
+      "Production kitchen",
+      [
+        "Equipment and oven capacity",
+        "Load-in window and cleanup time",
+        "Prep surfaces and storage",
+        "Facility rules, credentials and insurance"
+      ]
+    ],
+    [
+      "Commissary for a truck",
+      [
+        "Truck size and parking hours",
+        "Fresh water and waste service",
+        "Overnight access and power",
+        "Vendor agreement and documentation"
+      ]
+    ],
+    [
+      "Cold Grid™ storage",
+      [
+        "Chilled or frozen space",
+        "Shelf, case or pallet count",
+        "Receiving and pickup hours",
+        "Monitoring and handling agreement"
+      ]
+    ],
+    [
+      "Refrigerated transport",
+      [
+        "Vehicle size and loading equipment",
+        "Pickup and delivery windows",
+        "Cargo requirements",
+        "Driver, mileage and return terms"
+      ]
+    ]
+  ],
+  "related": [
+    "Explore prep services",
+    "/exchange/prep-your-shift/index.html"
+  ],
+  "guide": {
+    "heading": "Find the right footprint",
+    "cards": [
+      [
+        "Production space",
+        "Plan equipment, workspace, time slots, loading and facility requirements."
+      ],
+      [
+        "Cold Grid™",
+        "Identify chilled or frozen space, capacity, receiving hours and monitoring."
+      ],
+      [
+        "Host requirements",
+        "Ask about permits, insurance, cleaning and access. Reservations are not open yet."
+      ]
+    ],
+    "calc": [
+      "Space-time planner",
+      "Stations needed",
+      "Whole hours per station",
+      "Station-hours",
+      2,
+      4,
+      1000,
+      168
+    ]
+  }
+}
+

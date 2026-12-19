@@ -1,0 +1,63 @@
+{
+  "slug": "food-trucks",
+  "title": "Food Trucks",
+  "brief": "Mobile kitchens, coffee carts and dessert stops.",
+  "headline": "Bring the kitchen outside.",
+  "description": "Plan where guests will line up and when they’ll eat. Ask each operator about parking, power and minimum sales.",
+  "question": "Pick your setup.",
+  "mode": "request",
+  "options": [
+    [
+      "Host pays for everyone",
+      "Food Trucks",
+      "Share your headcount, meal window, menu limits and whether you’ll use vouchers."
+    ],
+    [
+      "Guests buy their own food",
+      "Food Trucks",
+      "Include expected attendance, competing vendors and the hours of peak foot traffic."
+    ],
+    [
+      "Coffee cart",
+      "Espresso + Coffee Carts",
+      "Mention cups per guest, indoor access and whether power and water are available."
+    ],
+    [
+      "Ice cream or gelato",
+      "Ice Cream + Gelato Carts",
+      "Plan a serving window, shade, freezer access and how many scoops per person."
+    ]
+  ],
+  "related": [
+    "Browse food trucks",
+    "/service/food-trucks"
+  ],
+  "guide": {
+    "heading": "Make room for mobile food",
+    "cards": [
+      [
+        "Host-paid service",
+        "Agree on minimums, menu limits and how guests receive their meals."
+      ],
+      [
+        "Guest-paid events",
+        "Discuss expected attendance, competing vendors, peak service hours and sales terms."
+      ],
+      [
+        "Site readiness",
+        "Confirm parking, power, water, local permits and a weather plan with the operator."
+      ]
+    ],
+    "calc": [
+      "Mobile service planner",
+      "Guests expected to order",
+      "Portions per guest",
+      "Estimated portions",
+      100,
+      1,
+      10000,
+      10
+    ]
+  }
+}
+
