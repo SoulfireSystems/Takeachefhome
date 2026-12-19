@@ -1,0 +1,67 @@
+{
+  "slug": "prep-your-shift",
+  "title": "Prep Your Shift™",
+  "brief": "Cutting, portioning and batch work to your specs.",
+  "headline": "Hand off the prep list.",
+  "description": "Send ingredients and instructions to a Prep Partner. Agree on the yield, packaging, pickup time and price before work starts.",
+  "question": "What needs doing?",
+  "mode": "navigate",
+  "options": [
+    [
+      "Request prep work",
+      "/prep-your-shift/order",
+      "List each ingredient, quantity, cut or portion size, who supplies it and when it must be ready.",
+      "Build a prep order"
+    ],
+    [
+      "Find a Prep Partner",
+      "/prep-your-shift/capacity",
+      "Compare capabilities and handoff options. Confirm kitchen access and timing directly.",
+      "View prep capacity"
+    ],
+    [
+      "Offer my prep services",
+      "/prep-your-shift/partner",
+      "Describe the jobs you can accept, turnaround, minimums and pickup or delivery options.",
+      "Set up my partner profile"
+    ],
+    [
+      "Review my orders",
+      "/prep-your-shift/orders",
+      "Follow an order, compare replies and check the agreed instructions.",
+      "Open my prep orders"
+    ]
+  ],
+  "related": [
+    "Need someone on your crew?",
+    "/exchange/find-crew/index.html"
+  ],
+  "guide": {
+    "heading": "Send the spec, not the guesswork",
+    "cards": [
+      [
+        "Before the handoff",
+        "List ingredients, amounts, exact cuts, ingredient ownership and approved recipe version."
+      ],
+      [
+        "During production",
+        "Agree on yield, substitutions, packaging, labeling and a pickup window."
+      ],
+      [
+        "At collection",
+        "Check the actual quantity and specification before accepting completed work."
+      ]
+    ],
+    "calc": [
+      "Batch quantity planner",
+      "Whole pounds per batch",
+      "Number of batches",
+      "Total pounds",
+      20,
+      4,
+      10000,
+      1000
+    ]
+  }
+}
+

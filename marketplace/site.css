@@ -1,0 +1,35 @@
+*{box-sizing:border-box}html{font-family:system-ui,-apple-system,Arial,sans-serif;background:#f8f5ec;color:#17263b;--blue:#135dff;--navy:#112443;--gold:#d4a64f}
+body{margin:0}a{color:#124fc4;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{text-decoration:underline;color:#103376}
+a:focus-visible,input:focus-visible,button:focus-visible,label:has(:focus-visible){outline:3px solid #b55d00;outline-offset:4px}button,input{font:inherit}
+header,nav,.layout,.base,footer{display:flex;align-items:center;justify-content:space-between;gap:1.2rem}
+header,.layout,footer{max-width:76rem;margin:auto;padding-inline:clamp(1rem,4vw,3rem)}
+.top{background:#fffdf7;border-bottom:3px solid #112443}header{padding-block:.85rem}
+header img{display:block;width:12.8rem;height:auto;max-width:46vw}
+nav{flex-wrap:wrap;font-size:.93rem;font-weight:700;gap:1.6rem}nav a{color:var(--navy);text-decoration:none}
+nav a:last-child{color:#124fc4;border:1px solid #c9d9ff;padding:.65rem 1rem;border-radius:2rem}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,5rem);padding-block:clamp(2rem,6vh,6rem);min-height:65vh}
+section{min-width:0}.flag{color:#124fc4;display:flex;align-items:center;gap:.65rem;font-size:.9rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin:0}
+.flag:before{display:block;width:1.7rem;height:4px;background:#e19e23;content:''}
+.symbol{width:6rem;height:5.6rem;display:block;margin-bottom:1.4rem}
+h1,h2,p{margin:0}h1{font:700 clamp(3.1rem,5.25vw,5.25rem)/1 Georgia,serif;letter-spacing:-.054em;margin:.24em 0;max-width:14ch;text-wrap:balance}
+.intro{font-size:clamp(1.05rem,1.5vw,1.25rem);color:#415675;line-height:1.55;max-width:39ch}
+.related{font-weight:700;display:inline-block;margin-top:1.4rem;line-height:1.5}
+.panel{background:white;border:1px solid #d7e2f4;border-top:6px solid var(--blue);padding:clamp(1.1rem,2.5vw,2rem);border-radius:.35rem .35rem 1.1rem 1.1rem;box-shadow:0 18px 44px #1437670c;min-width:0}
+h2{font-size:clamp(1.4rem,2vw,1.7rem);line-height:1.15;letter-spacing:-.035em;margin-bottom:1rem}
+.choice,.item{display:flex;min-height:3.15rem;padding:.65rem .7rem;align-items:center;gap:.8rem;font-weight:650;cursor:pointer;border-bottom:1px solid #e2e9f2;line-height:1.4}
+.choice:hover,.item:hover{background:#f3f7fd}.choice:has(:checked){color:#1049bf;background:#eef4ff;border-radius:.5rem;border-color:transparent}
+input[type=radio],input[type=checkbox]{accent-color:var(--blue);min-width:1.13rem;height:1.13rem;margin:0}
+.note{font-size:1rem;line-height:1.5;color:#394f6c;margin-block:1rem}
+.btn{display:block;width:100%;color:white;background:#1158ee;font-size:1.02rem;border-radius:.68rem;padding:1rem .7rem;border:0;text-align:center;font-weight:750;text-decoration:none;cursor:pointer}.btn:hover{color:white;background:#0b44c6}
+small{display:block;margin-top:.8rem;color:#485d78;line-height:1.5;font-size:.89rem}
+.base,footer{flex-wrap:wrap}footer{padding-block:1.4rem;border-top:1px solid #cddbec;font-size:.93rem}footer a{color:#324c6e}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;margin-block:1.1rem}.form label{font-size:.94rem;font-weight:650;min-width:0}
+.form input{border:1px solid #b7c8df;background:white;display:block;color:var(--navy);font-size:1rem;width:100%;min-width:0;min-height:2.8rem;padding:.6rem .45rem;margin-top:.4rem;border-radius:.5rem}
+[hidden]{display:none!important}.item{font-weight:500;min-height:2.7rem;padding:.45rem 0}.item:has(:checked){text-decoration:line-through;color:#476283}
+@media(max-width:760px){header{gap:.6rem}nav a:first-child{display:none}nav{gap:.8rem;font-size:.9rem}nav a:last-child{padding:.6rem .75rem}
+.layout{grid-template-columns:1fr;gap:1.35rem;max-width:37rem;padding-block:1.7rem}.symbol{width:4.1rem;height:3.8rem;float:right;margin:-.2rem 0 .35rem .7rem}
+h1{font-size:clamp(2.25rem,9.2vw,3.45rem)}.flag{font-size:.85rem;letter-spacing:.06em}.intro{font-size:1rem}.related{margin-top:.75rem}
+.form{grid-template-columns:2fr 3fr}.base,footer{gap:.9rem}footer{margin-inline:1rem;padding-inline:0}}
+@media(max-width:395px){nav a:nth-child(2){display:none}.form{grid-template-columns:1fr}}
+@media print{header nav,.btn,footer,.related,.choice:has(:not(:checked)),.symbol{display:none}.layout{display:block;padding:0}.intro{max-width:none}.panel{box-shadow:none;margin-top:1.6rem}}
+

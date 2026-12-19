@@ -1,0 +1,63 @@
+{
+  "slug": "private-chefs",
+  "title": "Private Chefs",
+  "brief": "Dinner at home, brunch or a weekend away.",
+  "headline": "A chef at your table.",
+  "description": "Choose the meal you want to share. Ask about groceries, service and cleanup before you agree on a price.",
+  "question": "Which table are we setting?",
+  "mode": "request",
+  "options": [
+    [
+      "Dinner at home",
+      "Private Chef",
+      "Include the number of courses, allergies and what you have in the kitchen."
+    ],
+    [
+      "Breakfast or brunch",
+      "Breakfast + Brunch",
+      "Suggest a serving time, drinks and a few dishes your group loves."
+    ],
+    [
+      "A chef for a getaway",
+      "Vacation Chef",
+      "Share the dates of your stay, each meal you need and when the kitchen is available."
+    ],
+    [
+      "A celebration dinner",
+      "Dinner",
+      "Describe the occasion and any special touches, from a birthday dessert to late-night bites."
+    ]
+  ],
+  "related": [
+    "Browse private chefs",
+    "/service/private-chef"
+  ],
+  "guide": {
+    "heading": "Make the table yours",
+    "cards": [
+      [
+        "A night in",
+        "Dinner for two, birthdays or a tasting menu. Agree on courses, groceries and cleanup."
+      ],
+      [
+        "A house full of guests",
+        "Brunch, family-style meals and celebrations. Share the kitchen setup and dietary needs."
+      ],
+      [
+        "More than one meal",
+        "Vacation homes and retreats: specify each meal and the number of guests."
+      ]
+    ],
+    "calc": [
+      "Table planner",
+      "People per meal",
+      "Meals during your stay",
+      "Guest-meals",
+      4,
+      3,
+      10000,
+      365
+    ]
+  }
+}
+
