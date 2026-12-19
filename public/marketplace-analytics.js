@@ -8,6 +8,9 @@
   var params = new URLSearchParams(window.location.search);
   if (/^\/(?:talent\/(?:connect|passport)|auth|reset-password)(?:\/|$)/.test(path) ||
       ["challenge", "marketplace_challenge", "ticket", "code", "token", "access_token", "refresh_token"].some(function (key) { return params.has(key); })) return;
+  // Guest receipt fragments and private account pages must not be sent to analytics.
+  if (/^\/(?:my-request|account|admin|lead-desk|customer-dashboard|provider-dashboard|sign-in|join|forgot-password|reset-password|auth|talent\/connect)(?:\/|$)/i.test(path)) return;
+  if (/(?:[?#&])(?:key|token|code|access_token|refresh_token)=/i.test(window.location.search + window.location.hash)) return;
   if (window.__tachGtmLoaded) return;
   window.__tachGtmLoaded = true;
   var dataLayer = window.dataLayer = window.dataLayer || [];
