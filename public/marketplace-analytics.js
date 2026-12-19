@@ -3,6 +3,11 @@
   "use strict";
   var allowedHosts = ["takeachefhome.com", "www.takeachefhome.com"];
   if (allowedHosts.indexOf(window.location.hostname) === -1) return;
+  // Never send a Passport ownership challenge or account recovery URL to analytics.
+  var path = window.location.pathname;
+  var params = new URLSearchParams(window.location.search);
+  if (/^\/(?:talent\/(?:connect|passport)|auth|reset-password)(?:\/|$)/.test(path) ||
+      ["challenge", "marketplace_challenge", "ticket", "code", "token", "access_token", "refresh_token"].some(function (key) { return params.has(key); })) return;
   if (window.__tachGtmLoaded) return;
   window.__tachGtmLoaded = true;
   var dataLayer = window.dataLayer = window.dataLayer || [];
