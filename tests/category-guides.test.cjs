@@ -19,7 +19,7 @@ for(const e of catalog)test(e.slug+' three pages and useful planner',()=>{
  if(c.quick){assert.match(index,/name="consent" required/);assert.match(index,/name="email" type="email" required/);assert.match(index,/id="inquiry-status"/);}
  assert.equal((planner.match(/data-number/g)||[]).length,3);
  assert.match(planner,/id="copy-brief"/);assert.match(planner,/id="download-brief"/);
- assert.equal((guide.match(/<details>/g)||[]).length,c.faq.length);
+ assert.equal((guide.match(/<details data-guide-item>/g)||[]).length,c.faq.length);
  assert.equal(index.includes('Coming soon'),e.soon);
  assert.ok(fs.existsSync('public/exchange/'+e.slug+'/site.css'));
  new vm.Script(fs.readFileSync('public/exchange/'+e.slug+'/experience.js','utf8'));

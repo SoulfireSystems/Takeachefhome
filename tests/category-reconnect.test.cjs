@@ -20,6 +20,6 @@ test('all 39 pages link to existing category and native routes',async()=>{
  }
 });
 test('regenerating one department leaves other 12 intact',()=>{
- const snapshot=()=>catalog.flatMap(c=>['index','planner','guide','site.css','experience.js'].map(p=>fs.readFileSync('public/exchange/'+c.slug+'/'+(p.includes('.')?p:p+'.html'),'utf8')));
+ const snapshot=()=>catalog.flatMap(c=>['index','planner','guide','site.css','experience.js','department.js'].map(p=>fs.readFileSync('public/exchange/'+c.slug+'/'+(p.includes('.')?p:p+'.html'),'utf8')));
  const old=snapshot();execFileSync(process.execPath,['marketplace/render.mjs','catering']);assert.deepEqual(snapshot(),old);
 });
