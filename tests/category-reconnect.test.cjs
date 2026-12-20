@@ -4,13 +4,15 @@ test('approved front door, Talent and API route ownership stays intact',async()=
  assert.equal(routes.find(x=>x.source==='/').destination,'https://prep-your-shift.ggg398.chatgpt.site/');
  assert.ok(!routes.some(x=>x.source.startsWith('/exchange')));
  assert.ok(!routes.some(x=>x.source==='/api/quick-inquiry'));
+ assert.ok(routes.some(x=>x.source==='/my-request'));
+ for(const source of ['/start','/customer-intake','/request','/post-a-lead']){assert.ok(!routes.some(x=>x.source===source));assert.equal((await cfg.redirects()).find(x=>x.source===source).destination,'/exchange/start/index.html');}
  assert.match(fs.readFileSync('app/api/quick-inquiry/route.ts','utf8'),/status: 410/);
  assert.ok(!routes.some(x=>x.source.startsWith('/api/talent')));
  assert.equal(catalog.length,13);assert.equal(catalog.filter(x=>x.category).length,10);
- for(const c of catalog)assert.ok((await cfg.redirects())[1].source.includes(c.slug));
+ for(const c of catalog)assert.ok((await cfg.redirects()).some(r=>r.source.includes(c.slug)));
 });
 test('all 39 pages link to existing category and native routes',async()=>{
- const routes=(await cfg.rewrites()).beforeFiles.map(x=>x.source);
+ const routes=[...(await cfg.rewrites()).beforeFiles,...(await cfg.redirects())].map(x=>x.source);
  for(const c of catalog)for(const page of ['index','planner','guide']){
   const doc=fs.readFileSync('public/exchange/'+c.slug+'/'+page+'.html','utf8');
   for(const [,raw] of doc.matchAll(/href="(\/[^"]*)"/g)){

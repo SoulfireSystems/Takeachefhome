@@ -28,7 +28,7 @@ The existing marketplace front door stays unchanged. Each department has indepen
 | Find Crew | /exchange/find-crew/index.html | Employer posting and applicant selection |
 | Provider Listings | /exchange/list-services/index.html | Native profile and account |
 
-Every overview also has planner.html and guide.html in its own directory. The planner builds a local text brief; no order, quote or payment is created. The public free-inquiry form has been retired at the owner's direction. The custom-domain /api/quick-inquiry route returns 410; existing private records and receipt retrieval remain unchanged. The runtime patch is retained for historical recovery only. Quote checkout is not active. Never commit customer records, tokens or environment credentials.
+Every overview also has planner.html and guide.html in its own directory. The planner builds a local text brief; no order, quote or payment is created. The public free-inquiry form has been retired at the owner's direction. The custom-domain /api/quick-inquiry route returns 410; legacy new-intake URLs /start, /customer-intake, /request and /post-a-lead temporarily redirect to the service planning department; existing private records and receipt retrieval remain unchanged. The runtime patch is retained for historical recovery only. Quote checkout is not active. Never commit customer records, tokens or environment credentials.
 
 ## Operational checks remaining
 Test a controlled real visitor's request, receipt, customer account, provider replies, Talent Passport and admin queue in the deployed environment. Verify email delivery, actual supply and availability. Payments, reservations, paid calls, refunds and settlement require separate end-to-end verification before activation.
