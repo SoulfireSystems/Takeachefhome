@@ -1,0 +1,72 @@
+diff --git a/lib/platform-quotes.ts b/lib/platform-quotes.ts
+index 501907b..1c50a7c 100644
+--- a/lib/platform-quotes.ts
++++ b/lib/platform-quotes.ts
+@@ -14,7 +14,7 @@ const uuid=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{
+ const fee=(t:unknown):FeeTier=>{if(t!=='quote'&&t!=='conversation')throw new QuoteError('Choose a quote option.');return t;};
+ const quoteEnabled=()=>String((env as any).TACH_QUOTE_CHECKOUT_ENABLED||'')==='true';
+ const merchantGuard="EXISTS (SELECT 1 FROM service_connections WHERE provider='square' AND status='verified' AND version=?)";
+-const terminal=(state:string)=>['ROUTED','REVIEW','TEST_PASSED'].includes(state);
++const terminal=(state:string)=>['ROUTED','REVIEW','TEST_PASSED','TEST_CANCELED'].includes(state);
+ const maxRecipients=20; // keep routing bounded and the atomic D1 statement below under its parameter limit
+ 
+ export async function squareMerchant(db:any,mode:Mode='production'){
+@@ -152,20 +152,53 @@ export async function checkCheckout(db:any,row:any){
+  return await checkoutRow(db,row.id);
+ }
+ 
+-// Explicit owner-only Sandbox exercise, no customer account, provider routing,
+-// real payment credentials, real card data, or production endpoint involved.
++// Hosted payment links and direct API payments are distinct Square flows.
++// Hosted checkout may create a DRAFT order, which the Payments API cannot pay.
++// For owner-only Sandbox testing, create a hosted link, then a separate OPEN
++// order with the same server-set amount/ref. Preserve the hosted order ID for
++// audit. No production checkout or customer entitlement uses this order.
++const simulationKind='separate-open-order-v1';
++async function prepareSandboxOrder(db:any,row:any,merchant:Merchant){
++ const meta=JSON.parse(row.data||'{}');
++ if(meta.simulatedOrderId===row.order_id)return row;
++ if(row.mode!=='sandbox'||merchant.config.mode!=='sandbox')throw new QuoteError('Sandbox required.',403);
++ // An earlier runtime attempted payment of the hosted order itself. Only
++ // switch that order after independently confirming its signed cancellation.
++ if(meta.simulation!==simulationKind){
++  const event=await db.prepare("SELECT payment_id FROM square_connection_events WHERE order_id=? AND connection_version=? AND state='CANCELED' ORDER BY received DESC LIMIT 1").bind(row.order_id,merchant.version).first();
++  if(!event||!idOk(event.payment_id))throw new QuoteError('Previous Sandbox payment has not confirmed cancellation. Refresh test results.',409);
++  const old=(await square('/v2/payments/'+encodeURIComponent(event.payment_id),merchant)).payment;
++  if(old?.id!==event.payment_id||old.order_id!==row.order_id||old.location_id!==merchant.config.locationId||old.status!=='CANCELED')throw new QuoteError('Previous Sandbox test needs review before retrying.',409);
++  meta.legacyCanceledPaymentId=old.id;
++ }
++ const data={idempotency_key:'sim-order-'+row.id,order:{location_id:merchant.config.locationId,reference_id:row.id,state:'OPEN',line_items:[{name:'TEST ONLY - TakeaChefHome '+feeTiers[fee(row.tier)].name,quantity:'1',base_price_money:{amount:row.cents,currency:'USD'}}]}};
++ const o=(await square('/v2/orders',merchant,{method:'POST',body:JSON.stringify(data)})).order;
++ if(!idOk(o?.id)||o.id===row.order_id||o.location_id!==merchant.config.locationId||o.reference_id!==row.id||o.state!=='OPEN'||o.total_money?.amount!==row.cents||o.total_money?.currency!=='USD')throw new QuoteError('Square did not confirm an open Sandbox order. Retry this same test.',503);
++ const saved={...meta,simulation:simulationKind,hostedOrderId:row.order_id,simulatedOrderId:o.id};
++ await db.prepare("UPDATE platform_quote_checkouts SET order_id=?,data=?,updated=? WHERE id=? AND mode='sandbox' AND state='OPEN' AND order_id=? AND connection_version=? AND "+merchantGuard).bind(o.id,JSON.stringify(saved),stamp(),row.id,row.order_id,merchant.version,merchant.version).run();
++ const after=await checkoutRow(db,row.id);
++ if(!after||after.order_id!==o.id)throw new QuoteError('Sandbox order could not be confirmed. Retry the same test.',503);
++ return after;
++}
+ export async function runSandboxTest(db:any,user:any,b:any){
+  if(!isSiteAdmin(user))throw new QuoteError('Owner access required.',403);
+  if(!uuid(b.id))throw new QuoteError('Reload the test panel.');
+  const tier=fee(b.tier),merchant=await squareMerchant(db,'sandbox'),now=stamp();
+- await db.prepare("INSERT OR IGNORE INTO platform_quote_checkouts (id,owner,tier,cents,mode,data,candidate_ids,connection_version,state,created,updated) VALUES (?,?,?,?,'sandbox','{}','[]',?,'CREATING',?,?)").bind(b.id,user.userId,tier,feeTiers[tier].cents,merchant.version,now,now).run();
++ await db.prepare("INSERT OR IGNORE INTO platform_quote_checkouts (id,owner,tier,cents,mode,data,candidate_ids,connection_version,state,created,updated) VALUES (?,?,?,?,'sandbox',?,'[]',?,'CREATING',?,?)").bind(b.id,user.userId,tier,feeTiers[tier].cents,JSON.stringify({simulation:simulationKind}),merchant.version,now,now).run();
+  let row=await checkoutRow(db,b.id);
+  if(!row||row.owner!==user.userId||row.mode!=='sandbox'||row.connection_version!==merchant.version||row.tier!==tier)throw new QuoteError('Test belongs to a different connection or account. Start a new test.',409);
+  if(terminal(row.state))return sandboxStatus(row);
+  row=await prepareLink(db,row,merchant);
+  if(terminal(row.state))return sandboxStatus(row);
+- const p=(await square('/v2/payments',merchant,{method:'POST',body:JSON.stringify({idempotency_key:'test-'+row.id,source_id:'cnon:card-nonce-ok',amount_money:{amount:row.cents,currency:'USD'},location_id:merchant.config.locationId,order_id:row.order_id,autocomplete:true,note:'TakeaChefHome simulated '+row.tier+' checkout; no real money'})})).payment;
+- if(!idOk(p?.id)||p.order_id!==row.order_id)throw new QuoteError('Sandbox payment not confirmed. Retry this same test.',503);
++ row=await prepareSandboxOrder(db,row,merchant);
++ if(terminal(row.state))return sandboxStatus(row);
++ // The distinct key never reuses the canceled hosted-order test payment.
++ const p=(await square('/v2/payments',merchant,{method:'POST',body:JSON.stringify({idempotency_key:'sim-pay-'+row.id,source_id:'cnon:card-nonce-ok',amount_money:{amount:row.cents,currency:'USD'},location_id:merchant.config.locationId,order_id:row.order_id,autocomplete:true,note:'TakeaChefHome simulated '+row.tier+' payment; no real money'})})).payment;
++ if(!idOk(p?.id)||p.order_id!==row.order_id||p.location_id!==merchant.config.locationId)throw new QuoteError('Sandbox payment not confirmed. Retry this same test.',503);
++ if(p.status==='CANCELED'||p.status==='FAILED'){
++  await db.prepare("UPDATE platform_quote_checkouts SET state='TEST_CANCELED',payment_id=?,review_reason='Sandbox payment canceled or failed.',updated=? WHERE id=? AND mode='sandbox' AND state='OPEN' AND connection_version=? AND "+merchantGuard).bind(p.id,stamp(),row.id,merchant.version,merchant.version).run();
++  return sandboxStatus(await checkoutRow(db,row.id));
++ }
+  await reconcileCheckout(db,row.order_id,p.id,merchant.version);
+  return sandboxStatus(await checkoutRow(db,row.id));
+ }

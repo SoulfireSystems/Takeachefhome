@@ -1,0 +1,13 @@
+diff --git a/app/api/connections/route.ts b/app/api/connections/route.ts
+index 602c54e..15d172e 100644
+--- a/app/api/connections/route.ts
++++ b/app/api/connections/route.ts
+@@ -25,7 +25,7 @@ export async function POST(req:Request){
+   if(!env.DB)throw new ConnectionError('Connection settings are temporarily unavailable.',503);const db=env.DB,b=await boundedJSON(req,10000),provider=providerName.parse(b.provider),stamp=new Date().toISOString();
+   // Limit operations without screening or logging credential text.
+   await protectSubmission(db,req,user!.userId,'connections',String(b.action),{},30);
+-  if(b.action==='sandbox-test'){if(provider!=='square')throw new ConnectionError('Choose Square for a Sandbox test.');const test=await runSandboxTest(db,user,b);return out({ok:test.state==='TEST_PASSED',test,message:test.state==='TEST_PASSED'?'Sandbox '+(test.cents/100).toFixed(2)+' checkout verified. No real money or customer request was created.':'Sandbox confirmation pending. Retry the same test.'},test.state==='TEST_PASSED'?200:409);}
++  if(b.action==='sandbox-test'){if(provider!=='square')throw new ConnectionError('Choose Square for a Sandbox test.');const test=await runSandboxTest(db,user,b);return out({ok:test.state==='TEST_PASSED',test,message:test.state==='TEST_PASSED'?'Sandbox '+(test.cents/100).toFixed(2)+' link created and separate test payment verified. No real money or customer request was created.':test.state==='TEST_CANCELED'?'Square canceled this Sandbox payment. Start a fresh test.':'Sandbox confirmation pending. Retry the same test.'},test.state==='TEST_PASSED'?200:409);}
+   if(b.action==='rotate-sandbox-token'){
+    if(provider!=='square')throw new ConnectionError('Choose Square.');
+    const row=await db.prepare("SELECT * FROM service_connections WHERE provider='square'").first<any>();if(!row)throw new ConnectionError('Save Square connection details first.');

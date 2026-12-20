@@ -1,0 +1,66 @@
+diff --git a/tests/platform-quotes.mjs b/tests/platform-quotes.mjs
+index fcbc4ab..acbae8f 100644
+--- a/tests/platform-quotes.mjs
++++ b/tests/platform-quotes.mjs
+@@ -8,7 +8,7 @@ import ts from 'typescript';
+ import assert from 'node:assert/strict';
+ const require=createRequire(import.meta.url),sql=new DatabaseSync(':memory:');
+ for(const f of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('drizzle/'+f,'utf8'));
+-let visitor=null,beforeBatch=null,calls=[],next=0,orders=new Map(),payments=new Map(),linkKeys=new Map(),paymentKeys=new Map();
++let visitor=null,beforeBatch=null,calls=[],next=0,orders=new Map(),payments=new Map(),linkKeys=new Map(),paymentKeys=new Map(),orderKeys=new Map();
+ const DB={prepare(q){let args=[];return {bind(...a){args=a;return this;},async first(){return sql.prepare(q).get(...args)||null;},async all(){return {results:sql.prepare(q).all(...args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}};}};},async batch(statements){if(beforeBatch){const f=beforeBatch;beforeBatch=null;f();}sql.exec('BEGIN');try{const out=[];for(const stmt of statements)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const environment={DB,TACH_CONNECTIONS_KEY:'01'.repeat(32),SITE_OWNER_EMAIL:'owner@test.invalid'};
+ const cache=new Map();
+@@ -24,13 +24,19 @@ async function request(url,options={}){
+  if(u.pathname==='/v2/online-checkout/payment-links'){
+   assert.equal(options.method,'POST');assert.equal(body.checkout_options.allow_tipping,false);
+   if(linkKeys.has(body.idempotency_key))return Response.json(linkKeys.get(body.idempotency_key));
+-  const id='order-'+ ++next,order={id,...body.order,total_money:body.order.line_items[0].base_price_money,tenders:[]};orders.set(id,order);
++  const id='order-'+ ++next,order={id,...body.order,state:"DRAFT",total_money:body.order.line_items[0].base_price_money,tenders:[]};orders.set(id,order);
+   const data={payment_link:{id:'link-'+next,order_id:id,url:u.hostname.includes('sandbox')?'https://sandbox.square.link/u/test-'+next:'https://square.link/u/test-'+next}};linkKeys.set(body.idempotency_key,data);return Response.json(data);
+  }
++ if(u.pathname==='/v2/orders'){
++  assert.equal(u.hostname,'connect.squareupsandbox.com');assert.equal(body.order.state,'OPEN');
++  if(orderKeys.has(body.idempotency_key))return Response.json(orderKeys.get(body.idempotency_key));
++  const id='open-order-'+ ++next,order={id,...body.order,total_money:body.order.line_items[0].base_price_money,tenders:[]};orders.set(id,order);
++  const data={order};orderKeys.set(body.idempotency_key,data);return Response.json(data);
++ }
+  if(u.pathname==='/v2/payments'){
+   assert.equal(u.hostname,'connect.squareupsandbox.com');assert.equal(body.source_id,'cnon:card-nonce-ok');assert.equal(body.autocomplete,true);
+   if(paymentKeys.has(body.idempotency_key))return Response.json(paymentKeys.get(body.idempotency_key));
+-  const order=orders.get(body.order_id);assert.ok(order);assert.equal(body.amount_money.amount,order.total_money.amount);
++  const order=orders.get(body.order_id);assert.ok(order);assert.equal(order.state,"OPEN","Square cannot directly pay the DRAFT hosted checkout order");assert.equal(body.amount_money.amount,order.total_money.amount);
+   const data={payment:capture(order)};paymentKeys.set(body.idempotency_key,data);return Response.json(data);
+  }
+  if(u.pathname.startsWith('/v2/orders/'))return Response.json({order:orders.get(u.pathname.split('/').at(-1))});
+@@ -60,6 +66,21 @@ await setMerchant('sandbox','sandbox-v1');
+ assert.equal(await lib.checkoutAvailable(DB),false);assert.equal(await lib.sandboxAvailable(DB),true);
+ visitor=buyer;assert.equal((await post(admin,{provider:'square',action:'sandbox-test',tier:'quote',id:crypto.randomUUID()},'/api/connections')).status,403);
+ visitor=owner;
++// Reproduce the real canceled legacy test. Its old order must stay recorded,
++// and retry must use a separate OPEN order and a new payment idempotency key.
++const oldId=crypto.randomUUID(),oldOrder={id:'old-draft',state:'DRAFT',location_id:fixtureSquare.locationId,reference_id:oldId,total_money:{amount:200,currency:'USD'},tenders:[]};
++orders.set(oldOrder.id,oldOrder);
++const oldPayment=capture(oldOrder,200,'CANCELED'),oldStamp=new Date().toISOString();
++sql.prepare("INSERT INTO platform_quote_checkouts (id,owner,tier,cents,mode,data,candidate_ids,connection_version,state,order_id,link_id,checkout_url,created,updated) VALUES (?,?,'quote',200,'sandbox','{}','[]','sandbox-v1','OPEN',?,?,?, ?,?)").run(oldId,owner.userId,oldOrder.id,'old-link','https://sandbox.square.link/u/old',oldStamp,oldStamp);
++await assert.rejects(()=>lib.runSandboxTest(DB,owner,{id:oldId,tier:'quote'}),/confirmed cancellation/);
++assert.equal((await signedEvent(oldPayment,'old-canceled')).status,200);
++const recovered=await lib.runSandboxTest(DB,owner,{id:oldId,tier:'quote'});
++assert.equal(recovered.state,'TEST_PASSED');
++assert.notEqual(recovered.orderId,oldOrder.id);
++assert.notEqual(recovered.paymentId,oldPayment.id);
++const recovery=JSON.parse((await lib.checkoutRow(DB,oldId)).data);
++assert.equal(recovery.hostedOrderId,oldOrder.id);assert.equal(recovery.legacyCanceledPaymentId,oldPayment.id);
++await signedEvent(payments.get(recovered.paymentId),'old-recovered');
+ for(const tier of ['quote','conversation']){
+  const id=crypto.randomUUID(),r=await post(admin,{provider:'square',action:'sandbox-test',tier,id},'/api/connections');assert.equal(r.status,200,await r.clone().text());
+  const result=(await r.json()).test;assert.equal(result.state,'TEST_PASSED');assert.equal(result.cents,tier==='quote'?200:500);
+@@ -67,7 +88,7 @@ for(const tier of ['quote','conversation']){
+  const p=payments.get(result.paymentId);assert.equal((await signedEvent(p,'sandbox-event-'+tier)).status,200);
+ }
+ assert.equal(count('captured_leads'),0);assert.equal(count('customer_requests'),0);assert.equal(count('request_recipients'),0);
+-const box=await (await admin.GET()).json();assert.equal(box.sandboxTests.length,2);assert.ok(box.sandboxTests.every(x=>x.signedEvents===1));assert.equal(box.paymentsEnabled,false);assert.ok(!JSON.stringify(box).includes(fixtureSquare.accessToken));
++const box=await (await admin.GET()).json();assert.equal(box.sandboxTests.length,3);assert.ok(box.sandboxTests.every(x=>x.signedEvents===1));assert.equal(box.paymentsEnabled,false);assert.ok(!JSON.stringify(box).includes(fixtureSquare.accessToken));
+ environment.TACH_QUOTE_CHECKOUT_ENABLED='true';assert.equal(await lib.checkoutAvailable(DB),false);await assert.rejects(()=>lib.beginCheckout(DB,buyer,{id:crypto.randomUUID(),tier:'quote',data},req,guard));
+ await setMerchant('production','prod-v1');assert.equal(await lib.sandboxAvailable(DB),false);
+ await assert.rejects(()=>lib.runSandboxTest(DB,owner,{id:crypto.randomUUID(),tier:'quote'}));
