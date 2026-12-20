@@ -1,0 +1,62 @@
+diff --git a/lib/service-connections.ts b/lib/service-connections.ts
+index 88f4ada..e4418cf 100644
+--- a/lib/service-connections.ts
++++ b/lib/service-connections.ts
+@@ -29,5 +29,21 @@ async function jsonRequest(url:string,options:RequestInit,request:typeof fetch){
+  catch{throw new ConnectionError('The provider did not verify this connection. Check the account, permissions and credentials, then try again.',502);}
+ }
+-export async function verifyConnection(provider:Provider,raw:unknown,request:typeof fetch=fetch){
++export function squareTransportFailure(e:unknown){
++ const name=e instanceof Error?e.name:'',message=e instanceof Error?e.message:'';
++ if(name==='AbortError'||name==='TimeoutError'||/timed? ?out|timeout|aborted/i.test(message))return 'timeout';
++ if(/illegal invocation|incompatible receiver|invalid this/i.test(message))return 'runtime invocation';
++ if(/not a function|not implemented|unsupported/i.test(message))return 'runtime feature';
++ if(/not allowed|disallowed|blocked|forbidden|denied|egress|policy/i.test(message))return 'network policy';
++ if(/dns|enotfound|eai_again|resolve host/i.test(message))return 'DNS';
++ if(/tls|ssl|certificate/i.test(message))return 'TLS';
++ if(/redirect/i.test(message))return 'redirect';
++ return 'network failure';
++}
++export async function squareTransport(url:string,headers:HeadersInit,request:typeof fetch=(input,init)=>globalThis.fetch(input,init)){
++ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
++ try{return await request(url,{headers,redirect:'manual',signal:controller.signal});}
++ finally{clearTimeout(timer);}
++}
++export async function verifyConnection(provider:Provider,raw:unknown,request:typeof fetch=(input,init)=>globalThis.fetch(input,init)){
+  if(provider==='square'){
+   const c=squareConfig.parse(raw),host=c.mode==='production'?'https://connect.squareup.com':'https://connect.squareupsandbox.com';
+@@ -36,6 +52,7 @@ export async function verifyConnection(provider:Provider,raw:unknown,request:typ
+   const mode=c.mode==='sandbox'?'Sandbox':'Production';
+   let res:Response;
+-  try{res=await request(host+'/v2/locations/'+encodeURIComponent(c.locationId),{headers:{Authorization:'Bearer '+c.accessToken,'Square-Version':'2026-09-16','Accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});}
+-  catch{throw new ConnectionError('Could not reach Square '+mode+'. This is a connection or timeout problem; retry before replacing credentials.',502);}
++  try{res=await squareTransport(host+'/v2/locations/'+encodeURIComponent(c.locationId),{Authorization:'Bearer '+c.accessToken,'Square-Version':'2026-09-16','Accept':'application/json'},request);}
++  catch(e){throw new ConnectionError('Could not reach Square '+mode+' ('+squareTransportFailure(e)+'). Retry before replacing credentials.',502);}
++  if(res.status>=300&&res.status<400)throw new ConnectionError('Square returned a redirect. Verification stopped to protect your access token.',502);
+   let data:any=null;
+   try{data=await res.json();}catch{/* An upstream error may not contain Square JSON. */}
+diff --git a/tests/connections.mjs b/tests/connections.mjs
+index d67dd20..4d350ea 100644
+--- a/tests/connections.mjs
++++ b/tests/connections.mjs
+@@ -12,5 +12,5 @@ let visitor=null,calls=[],responder=async()=>{throw Error('Unexpected network ca
+ const DB={prepare(q){let args=[];return {bind(...v){args=v;return this;},async first(){return sql.prepare(q).get(...args)||null;},async all(){return {results:sql.prepare(q).all(...args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}};}};}};
+ const environment={DB,TACH_CONNECTIONS_KEY:'01'.repeat(32),SITE_OWNER_EMAIL:'owner@test.invalid'};
+-const cache=new Map();function compile(file){file=resolve(file);if(cache.has(file))return cache.get(file);const module={exports:{}};cache.set(file,module.exports);const imports=n=>{if(n==='cloudflare:workers')return {env:environment};if(n.includes('account-auth'))return {getAccountUser:async()=>visitor};if(n.startsWith('.'))return compile(resolve(dirname(file),n)+'.ts');return require(n);};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,require:imports,Request,Response,URL,URLSearchParams,Date,AbortSignal,crypto,TextEncoder,TextDecoder,Uint8Array,atob,console,fetch:async(url,options)=>{calls.push({url,options});return responder(url,options);}});return module.exports;}
++const cache=new Map();function compile(file){file=resolve(file);if(cache.has(file))return cache.get(file);const module={exports:{}};cache.set(file,module.exports);const imports=n=>{if(n==='cloudflare:workers')return {env:environment};if(n.includes('account-auth'))return {getAccountUser:async()=>visitor};if(n.startsWith('.'))return compile(resolve(dirname(file),n)+'.ts');return require(n);};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,require:imports,Request,Response,URL,URLSearchParams,Date,AbortSignal,AbortController,setTimeout,clearTimeout,crypto,TextEncoder,TextDecoder,Uint8Array,atob,console,fetch:async(url,options)=>{calls.push({url,options});return responder(url,options);}});return module.exports;}
+ const api=compile('app/api/connections/route.ts'),hook=compile('app/api/square/webhook/route.ts'),lib=compile('lib/service-connections.ts');
+ async function post(body,origin='https://test.invalid'){return api.POST(new Request('https://test.invalid/api/connections',{method:'POST',headers:{origin},body:JSON.stringify(body)}));}
+@@ -23,5 +23,5 @@ let row=sql.prepare('SELECT * FROM service_connections WHERE provider=?').get('s
+ await assert.rejects(()=>lib.openConfig('zoho',row.sealed,environment.TACH_CONNECTIONS_KEY));await assert.rejects(()=>lib.openConfig('square',row.sealed.slice(0,-4)+'ffff',environment.TACH_CONNECTIONS_KEY));
+ const clean=JSON.stringify(await (await api.GET()).json());assert.ok(!clean.includes(square.accessToken));assert.ok(!clean.includes(row.sealed));assert.ok(clean.includes('configured'));assert.equal(calls.length,0);
+-responder=async(url,options)=>{assert.equal(url,'https://connect.squareupsandbox.com/v2/locations/LOC_TEST');assert.equal(options.headers.Authorization,'Bearer '+square.accessToken);return Response.json({location:{id:'LOC_TEST',merchant_id:'MERCHANT_TEST',status:'ACTIVE'}});};
++responder=async(url,options)=>{assert.equal(url,'https://connect.squareupsandbox.com/v2/locations/LOC_TEST');assert.equal(options.headers.Authorization,'Bearer '+square.accessToken);assert.equal(options.redirect,'manual');assert.ok(options.signal instanceof AbortSignal);return Response.json({location:{id:'LOC_TEST',merchant_id:'MERCHANT_TEST',status:'ACTIVE'}});};
+ r=await post({action:'verify',provider:'square'});assert.equal(r.status,200,await r.clone().text());assert.equal(sql.prepare("SELECT status FROM service_connections WHERE provider='square'").get().status,'verified');
+ const event={event_id:'event-001',merchant_id:'MERCHANT_TEST',type:'payment.updated',data:{object:{payment:{id:'payment-001',location_id:'LOC_TEST',order_id:'order-001',status:'COMPLETED',amount_money:{amount:200,currency:'USD'}}}}};
+@@ -51,4 +51,6 @@ for(const [status,code,expected] of [[401,'UNAUTHORIZED','rejected the access to
+ }
+ responder=async()=>{throw Error('SECRET-FIXTURE-NEVER-RETURN')};r=await post({action:'verify',provider:'square'});assert.equal(r.status,422);assert.ok((await r.json()).message.includes('Could not reach Square Sandbox'));
++responder=async()=>new Response(null,{status:302,headers:{Location:'https://other.invalid/'}});
++r=await post({action:'verify',provider:'square'});assert.equal(r.status,422);assert.ok((await r.json()).message.includes('redirect'));
+ const oldKey=environment.TACH_CONNECTIONS_KEY;delete environment.TACH_CONNECTIONS_KEY;r=await post({action:'save',provider:'square',config:square});assert.equal(r.status,503);environment.TACH_CONNECTIONS_KEY=oldKey;
+ r=await post({action:'save',provider:'square',config:{...square,arbitraryURL:'https://evil.invalid'}});assert.equal(r.status,400);
