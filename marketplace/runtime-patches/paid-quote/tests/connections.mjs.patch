@@ -1,0 +1,20 @@
+diff --git a/tests/connections.mjs b/tests/connections.mjs
+index 4d350ea..6a87798 100644
+--- a/tests/connections.mjs
++++ b/tests/connections.mjs
+@@ -1,5 +1,5 @@
+ import {DatabaseSync} from 'node:sqlite';
+-import {readFileSync,readdirSync} from 'node:fs';
++import {readFileSync,readdirSync,existsSync} from 'node:fs';
+ import {resolve,dirname} from 'node:path';
+ import {createRequire} from 'node:module';
+ import {createHmac} from 'node:crypto';
+@@ -11,7 +11,7 @@ for(const f of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.e
+ let visitor=null,calls=[],responder=async()=>{throw Error('Unexpected network call');};
+ const DB={prepare(q){let args=[];return {bind(...v){args=v;return this;},async first(){return sql.prepare(q).get(...args)||null;},async all(){return {results:sql.prepare(q).all(...args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}};}};}};
+ const environment={DB,TACH_CONNECTIONS_KEY:'01'.repeat(32),SITE_OWNER_EMAIL:'owner@test.invalid'};
+-const cache=new Map();function compile(file){file=resolve(file);if(cache.has(file))return cache.get(file);const module={exports:{}};cache.set(file,module.exports);const imports=n=>{if(n==='cloudflare:workers')return {env:environment};if(n.includes('account-auth'))return {getAccountUser:async()=>visitor};if(n.startsWith('.'))return compile(resolve(dirname(file),n)+'.ts');return require(n);};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,require:imports,Request,Response,URL,URLSearchParams,Date,AbortSignal,AbortController,setTimeout,clearTimeout,crypto,TextEncoder,TextDecoder,Uint8Array,atob,console,fetch:async(url,options)=>{calls.push({url,options});return responder(url,options);}});return module.exports;}
++const cache=new Map();function compile(file){file=resolve(file);if(cache.has(file))return cache.get(file);const module={exports:{}};cache.set(file,module.exports);const imports=n=>{if(n==='cloudflare:workers')return {env:environment};if(n.includes('account-auth'))return {getAccountUser:async()=>visitor};if(n.startsWith('.')){const full=resolve(dirname(file),n);return compile(existsSync(full+'.ts')?full+'.ts':full+'.tsx');}return require(n);};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,require:imports,Request,Response,URL,URLSearchParams,Date,AbortSignal,AbortController,setTimeout,clearTimeout,crypto,TextEncoder,TextDecoder,Uint8Array,atob,console,fetch:async(url,options)=>{calls.push({url,options});return responder(url,options);}});return module.exports;}
+ const api=compile('app/api/connections/route.ts'),hook=compile('app/api/square/webhook/route.ts'),lib=compile('lib/service-connections.ts');
+ async function post(body,origin='https://test.invalid'){return api.POST(new Request('https://test.invalid/api/connections',{method:'POST',headers:{origin},body:JSON.stringify(body)}));}
+ assert.equal((await api.GET()).status,403);assert.equal((await post({})).status,403);

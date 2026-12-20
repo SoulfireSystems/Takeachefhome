@@ -1,0 +1,19 @@
+diff --git a/drizzle/meta/_journal.json b/drizzle/meta/_journal.json
+index 84fc727..0dc3d86 100644
+--- a/drizzle/meta/_journal.json
++++ b/drizzle/meta/_journal.json
+@@ -64,6 +64,13 @@
+       "when": 1794798467483,
+       "tag": "0008_next_carmella_unuscione",
+       "breakpoints": true
++    },
++    {
++      "idx": 9,
++      "version": "6",
++      "when": 1797774591635,
++      "tag": "0009_platform_quote_checkout",
++      "breakpoints": true
+     }
+   ]
+ }
+\ No newline at end of file

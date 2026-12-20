@@ -1,0 +1,16 @@
+diff --git a/db/schema.ts b/db/schema.ts
+index f19c44f..3db5242 100644
+--- a/db/schema.ts
++++ b/db/schema.ts
+@@ -47,3 +47,11 @@ export const squareConnectionEvents=sqliteTable('square_connection_events',{id:t
+ export const linkedTalentPassports=sqliteTable('linked_talent_passports',{userId:text('user_id').primaryKey(),profileId:text('profile_id').notNull(),summary:text('summary').notNull(),created:text('created').notNull(),updated:text('updated').notNull()},t=>[uniqueIndex('linked_passport_owner').on(t.profileId)]);
+ export const passportLinkAttempts=sqliteTable('passport_link_attempts',{id:text('id').primaryKey(),userId:text('user_id').notNull(),state:text('state').notNull(),summary:text('summary'),expires:text('expires').notNull(),created:text('created').notNull()},t=>[index('passport_attempts_user').on(t.userId,t.created)]);
+ export const passportLoginTickets=sqliteTable('passport_login_tickets',{digest:text('digest').primaryKey(),userId:text('user_id').notNull(),profileId:text('profile_id').notNull(),expires:text('expires').notNull(),created:text('created').notNull()},t=>[index('passport_tickets_expiry').on(t.expires)]);
++
++// One immutable platform-fee checkout per request. Service fees and booking deposits are separate.
++export const platformQuoteCheckouts=sqliteTable('platform_quote_checkouts',{
++ id:text('id').primaryKey(),owner:text('owner').notNull(),tier:text('tier').notNull(),cents:integer('cents').notNull(),
++ mode:text('mode').notNull(),data:text('data').notNull(),candidateIds:text('candidate_ids').notNull(),connectionVersion:text('connection_version').notNull(),
++ state:text('state').notNull(),orderId:text('order_id'),linkId:text('link_id'),checkoutUrl:text('checkout_url'),paymentId:text('payment_id'),reviewReason:text('review_reason'),
++ created:text('created').notNull(),updated:text('updated').notNull()
++},t=>[uniqueIndex('platform_quote_order').on(t.orderId),uniqueIndex('platform_quote_payment').on(t.paymentId),index('platform_quote_owner').on(t.owner,t.created),index('platform_quote_state').on(t.state,t.updated)]);

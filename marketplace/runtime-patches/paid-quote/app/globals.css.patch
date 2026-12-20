@@ -1,0 +1,31 @@
+diff --git a/app/globals.css b/app/globals.css
+index b078233..d1707df 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -174,3 +174,26 @@ footer .tach-logo{width:225px}
+ /* Primary actions inside reusable quick-action groups must keep their contrast. */
+ .lc-app .quick button.lc-primary{background:var(--lc-blue,#2459ed);border-color:var(--lc-blue,#2459ed);color:#fff!important;min-height:48px;justify-content:center;text-align:center}
+ .lc-app .quick button.lc-primary:hover:not(:disabled){background:#1744c0;border-color:#1744c0}
++
++/* Paid request entrance: approved wordmark, navy text, signature blue, cream paper. */
++.quote-header{max-width:920px;border-bottom:1px solid var(--lc-line);gap:16px}
++.quote-header .tach-logo{width:min(290px,44vw)}
++.quote-main{max-width:810px;margin:auto;padding:30px 18px 48px}
++.quote-panel h1{font-size:clamp(32px,6vw,48px);line-height:1.08;margin:9px 0 14px;color:var(--lc-ink)}
++.quote-panel .lc-primary,.quote-panel .lc-secondary{min-height:48px;padding:14px 20px;line-height:1.5;text-align:center;justify-content:center}
++.quote-panel .lc-primary{background:var(--lc-blue);color:white!important}
++.quote-form,.quote-options{display:grid;gap:15px}
++.quote-options{border:0;padding:12px 0;margin:12px 0;grid-template-columns:1fr 1fr;min-width:0}
++.quote-options legend{font-weight:700;font-size:17px}
++.quote-choice{display:flex;align-items:flex-start;gap:11px;border:1px solid var(--lc-line);padding:16px;cursor:pointer;background:#fff}
++.quote-choice.active{border:2px solid var(--lc-blue);box-shadow:0 0 0 1px var(--lc-blue);padding:15px}
++.quote-choice input{margin-top:8px;accent-color:var(--lc-blue)}
++.quote-choice span{display:grid;gap:5px}
++.quote-choice strong{color:var(--lc-blue);font-size:30px;line-height:1}
++.quote-choice small{color:var(--lc-muted);font-size:14px;line-height:1.45}
++.quote-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
++.quote-actions,.quote-other{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
++.quote-other{margin-top:20px;padding:14px 0;border-top:1px solid var(--lc-line)}
++.quote-other h2{width:100%;font-size:18px;margin:0}
++.quote-other a{color:var(--lc-blue);font-size:14px}
++@media(max-width:580px){.quote-header{padding:16px 18px}.quote-header nav{font-size:14px}.quote-main{padding:20px 12px 38px}.quote-options,.quote-two{grid-template-columns:1fr}.quote-choice{padding:13px}.quote-choice.active{padding:12px}.quote-panel .lc-primary,.quote-panel .lc-secondary{width:100%;font-size:14px!important}}
