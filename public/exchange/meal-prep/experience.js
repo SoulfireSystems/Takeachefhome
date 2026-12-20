@@ -25,7 +25,7 @@ if(form){
  try{const saved=JSON.parse(sessionStorage.getItem(storage)||'null');if(saved&&Date.now()-saved.at<86400000){details.value=String(saved.brief||'').slice(0,1500);if(saved.guests&&guests)guests.value=saved.guests;if(saved.service&&[...service.options].some(o=>o.value===saved.service))service.value=saved.service;sessionStorage.removeItem(storage);}}catch{}
  let key=null,submitted=false;
  function makeTicket(){return {id:crypto.randomUUID(),key:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')}}
- if(location.hostname.endsWith('.vercel.app')&&location.hostname!=='takeachefhome.vercel.app'){button.disabled=true;status.textContent='Preview only. Send real inquiries from TakeaChefHome.com.';}
+ if(location.hostname.endsWith('.vercel.app')){button.disabled=true;status.textContent='Preview only. Send real inquiries from TakeaChefHome.com.';}
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(submitted||button.disabled||!form.reportValidity())return;
   const fields=Object.fromEntries(new FormData(form));if(!fields.consent)return;
