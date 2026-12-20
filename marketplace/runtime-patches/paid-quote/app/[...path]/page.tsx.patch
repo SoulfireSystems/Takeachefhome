@@ -1,0 +1,12 @@
+diff --git a/app/[...path]/page.tsx b/app/[...path]/page.tsx
+index 375e71c..a5a5146 100644
+--- a/app/[...path]/page.tsx
++++ b/app/[...path]/page.tsx
+@@ -4,6 +4,7 @@ import {redirect} from 'next/navigation';
+ export const dynamic='force-dynamic';
+ export default async function Page({params,searchParams}:{params:Promise<{path:string[]}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
+  const {path}=await params;
++ if(['start','request','post-a-lead'].includes(path[0])){const q=await searchParams,params=new URLSearchParams();for(const k of ['service','provider','city','state','country'])if(typeof q[k]==='string')params.set(k,q[k] as string);redirect('/paid-request'+(params.size?'?'+params:''));}
+  if(path[0]==='admin')redirect('/account?section=marketplace');
+  if(path[0]==='lead-desk')redirect('/account');
+  if(path[0]==='account'){

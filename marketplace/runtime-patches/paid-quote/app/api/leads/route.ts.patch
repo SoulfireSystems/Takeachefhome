@@ -1,0 +1,43 @@
+diff --git a/app/api/leads/route.ts b/app/api/leads/route.ts
+index fe7dc7d..6ef6fc2 100644
+--- a/app/api/leads/route.ts
++++ b/app/api/leads/route.ts
+@@ -1,3 +1,4 @@
++import {conversationAllowed,quoteEntitlement} from '../../../lib/platform-quotes';
+ import {isMarketplaceSubmission} from '../../../lib/marketplace-origin';
+ import {boundedJSON,protectSubmission,SubmissionError} from '../../../lib/submission-safety';
+ import {env} from 'cloudflare:workers';
+@@ -20,7 +21,7 @@ async function view(r:any,admin=false,withThread=true){
+  const payments=await all('SELECT * FROM lead_payments WHERE lead_id=? ORDER BY created',r.id);
+  const activity=(await all('SELECT kind,data,created FROM lead_activity WHERE lead_id=? ORDER BY created',r.id)).filter(e=>admin||!['Internal note','Follow-up scheduled'].includes(e.kind)).map(e=>({...e,data:JSON.parse(e.data)}));
+  const marketplace=withThread?await intakeThread(db(),r):null;
+- return {id:r.id,stage:r.stage,data,quote,marketplace,accountOwned:!!await requestAccount(db(),r.id),created:r.created,updated:r.updated,payments:payments.map(p=>({id:p.id,kind:p.kind,cents:p.cents,reference:p.reference,created:p.created})),...paymentSummary(payments,quote),activity};
++ return {id:r.id,stage:r.stage,data,quote,marketplace,platformFee:await quoteEntitlement(db(),r.id),accountOwned:!!await requestAccount(db(),r.id),created:r.created,updated:r.updated,payments:payments.map(p=>({id:p.id,kind:p.kind,cents:p.cents,reference:p.reference,created:p.created})),...paymentSummary(payments,quote),activity};
+ }
+ export async function GET(req:Request){try{
+  const u=await getAccountUser(),url=new URL(req.url),admin=isAdmin(u);
+@@ -38,7 +39,7 @@ export async function POST(req:Request){try{
+  if(b.action==='create'){
+   if(b.account&&!u)return reply({error:'Sign in to TakeaChefHome to save your request.'},401);
+   if(b.website)return reply({error:'Unable to submit. Please try again.'},400);
+-  const d=leadInput.parse(b.data),token=req.headers.get('X-Request-Key')||'';
++  const d=leadInput.parse(b.data);if(['food','class'].includes(d.lane))return reply({error:'Use the paid quote request entrance.'},402);const token=req.headers.get('X-Request-Key')||'';
+   if(!/^[a-f0-9]{64}$/.test(token)||!zid(b.id))throw Error('Reload the form and retry.');
+   const old=await one(b.id);if(old){await auth(req,old,u);return reply(await view(old));}
+   const rate=await hash((req.headers.get('cf-connecting-ip')||'unknown')+stamp.slice(0,13));
+@@ -57,6 +58,7 @@ export async function POST(req:Request){try{
+   if(!changed.meta.changes)throw Error('This request has changed. Refresh to see its current status.');
+  }else if(b.action==='submit'){
+   if(r.stage!=='Draft')throw Error('This request has already been submitted.');const next=leadInput.parse({...b.data,source:d.source,campaign:d.campaign,medium:d.medium});validateComplete(next);
++  if(['food','class'].includes(next.lane))return reply({error:'Use the paid quote request entrance.'},402);
+   await protectSubmission(db(),req,u?.userId||null,'intake','submit',next,40);
+   if(next.providerId&&!await db().prepare("SELECT id FROM provider_profiles WHERE id=? AND status='PUBLISHED'").bind(next.providerId).first())throw Error('The selected provider is not available. Choose another provider or send to matching providers.');
+   const statements=[db().prepare("UPDATE captured_leads SET data=?,stage='New',updated=? WHERE id=? AND stage='Draft'").bind(JSON.stringify(next),stamp,r.id)];
+@@ -68,6 +70,7 @@ export async function POST(req:Request){try{
+   await db().batch(statements);
+  }else if(b.action==='providerMessage'||b.action==='selectProvider'){
+   await auth(req,r,u,false);
++  if(!await conversationAllowed(db(),'intake-'+r.id))return reply({error:'Direct conversation requires the quote + conversation option.'},403);
+   const owner=await requestAccount(db(),r.id);const request=await db().prepare('SELECT * FROM customer_requests WHERE id=? AND owner=?').bind('intake-'+r.id,owner?.user_id||intakeOwner(r.id)).first<any>();
+   if(!request||!['OPEN','BOOKED'].includes(request.status))throw Error('This request is not open for provider conversations.');
+   const recipient=await db().prepare('SELECT rr.*,p.owner as provider_owner FROM request_recipients rr JOIN provider_profiles p ON p.id=rr.provider_id WHERE rr.request_id=? AND rr.provider_id=?').bind(request.id,String(b.provider||'')).first<any>();

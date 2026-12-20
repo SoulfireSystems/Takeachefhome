@@ -1,0 +1,3 @@
+## Paid quote checkout
+
+Site runtime source: d0ecc3571a46e074b1503caeb6de12c48089e154 (base 8aee74134619af13d30010da4d10490c35f9a642). These patches preserve each changed source file, additive database migration and test in GitHub; apply from the Sites runtime root. The root next.config.js routes public domain paths to the existing runtime. No secrets. Production paid quotes remain disabled by default. Sandbox tests do not create live requests. Test coverage: new platform checkout, connections, native account, retired free inquiry, submission safety; legacy suites which assume free requests need updating.

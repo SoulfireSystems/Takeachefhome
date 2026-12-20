@@ -1,0 +1,16 @@
+diff --git a/lib/service-connections.ts b/lib/service-connections.ts
+index e4418cf..6d2e0e1 100644
+--- a/lib/service-connections.ts
++++ b/lib/service-connections.ts
+@@ -39,9 +39,9 @@ export function squareTransportFailure(e:unknown){
+  if(/redirect/i.test(message))return 'redirect';
+  return 'network failure';
+ }
+-export async function squareTransport(url:string,headers:HeadersInit,request:typeof fetch=(input,init)=>globalThis.fetch(input,init)){
++export async function squareTransport(url:string,headers:HeadersInit,request:typeof fetch=(input,init)=>globalThis.fetch(input,init),options:RequestInit={}){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+- try{return await request(url,{headers,redirect:'manual',signal:controller.signal});}
++ try{return await request(url,{...options,headers,redirect:'manual',signal:controller.signal});}
+  finally{clearTimeout(timer);}
+ }
+ export async function verifyConnection(provider:Provider,raw:unknown,request:typeof fetch=(input,init)=>globalThis.fetch(input,init)){

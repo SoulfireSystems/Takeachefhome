@@ -1,0 +1,25 @@
+diff --git a/app/api/square/webhook/route.ts b/app/api/square/webhook/route.ts
+index bcf7225..2854f91 100644
+--- a/app/api/square/webhook/route.ts
++++ b/app/api/square/webhook/route.ts
+@@ -1,3 +1,4 @@
++import {reconcileCheckout,QuoteError} from '../../../../lib/platform-quotes';
+ import {env} from 'cloudflare:workers';
+ import {ConnectionError,openConfig,squareConfig,squareEvent,rawWebhook,verifySquareSignature} from '../../../../lib/service-connections';
+ export const dynamic='force-dynamic';
+@@ -12,10 +13,11 @@ export async function POST(req:Request){
+   if(!await verifySquareSignature(raw,req.headers.get('x-square-hmacsha256-signature')||'',c.signatureKey))return out({error:'Invalid event signature.'},401);
+   const parsed=squareEvent.safeParse(JSON.parse(raw));if(!parsed.success)return out({accepted:false,reason:'Unsupported event.'});const event=parsed.data,p=event.data.object.payment;
+   if(event.merchant_id!==c.merchantId||p.location_id!==c.locationId)return out({accepted:false,reason:'Different merchant or location.'});
+-  // A signed receipt is evidence only. It never grants a listing, booking, credits or paid access.
++  // A signed receipt is evidence only until a bound quote checkout is independently verified.
+   const inserted=await db.prepare('INSERT OR IGNORE INTO square_connection_events (id,connection_version,payment_id,order_id,state,cents,currency,received) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM service_connections WHERE provider=? AND version=? AND status=?)').bind(event.event_id,row.version,p.id,p.order_id||'',p.status,p.amount_money.amount,p.amount_money.currency,new Date().toISOString(),'square',row.version,'verified').run();
+-  if(inserted.meta.changes)return out({accepted:true,duplicate:false,entitlementChanged:false});
+   const prior=await db.prepare('SELECT id FROM square_connection_events WHERE id=?').bind(event.event_id).first();
+-  return prior?out({accepted:true,duplicate:true,entitlementChanged:false}):out({error:'Connection changed during event processing.'},503);
+- }catch(e){return out({error:e instanceof ConnectionError?e.message:'Invalid or unavailable payment event.'},e instanceof ConnectionError?e.status:400);}
++  if(!prior)return out({error:'Connection changed during event processing.'},503);
++  const reconciled=p.status==='COMPLETED'&&p.order_id?await reconcileCheckout(db,p.order_id,p.id,row.version):false;
++  return out({accepted:true,duplicate:!inserted.meta.changes,quoteReconciled:reconciled,entitlementChanged:c.mode==='production'&&reconciled});
++ }catch(e){return out({error:e instanceof ConnectionError||e instanceof QuoteError?e.message:'Invalid or unavailable payment event.'},e instanceof ConnectionError||e instanceof QuoteError?e.status:400);}
+ }

@@ -1,0 +1,78 @@
+diff --git a/app/api/quick-inquiry/route.ts b/app/api/quick-inquiry/route.ts
+index 55735ca..9c3df38 100644
+--- a/app/api/quick-inquiry/route.ts
++++ b/app/api/quick-inquiry/route.ts
+@@ -1,68 +1,5 @@
+-import {env} from 'cloudflare:workers';
+-import {z} from 'zod';
+-import {boundedJSON,protectSubmission,SubmissionError} from '../../../lib/submission-safety';
+-import {marketplacePublicOrigins,marketplaceRuntimeOrigin,isMarketplaceSubmission} from '../../../lib/marketplace-origin';
+-import {leadInput} from '../../../lib/lead-rules';
+-
+-const sections = {
+- 'private-chefs':['food','Private Chef',['Private Chef','Breakfast + Brunch','Vacation Chef','Dinner']],
+- catering:['food','Catering',['Catering','Drop-off Catering','Corporate Food Service','Weddings']],
+- 'meal-prep':['food','Meal Prep',['Meal Prep','Family Meals','High-Protein Meal Prep']],
+- 'food-trucks':['food','Food Trucks',['Food Trucks','Espresso + Coffee Carts','Ice Cream + Gelato Carts']],
+- experiences:['food','Private Chef',['Private Chef','Hibachi + Teppanyaki','Pizza Ovens + Pizza Parties','Tea Parties + High Tea']],
+- classes:['class','Classes + Culinary Learning',['Classes + Culinary Learning','Fresh Pasta + Ravioli Classes','Bread + Sourdough Classes','Sushi + Dumpling Workshops']],
+- start:['food','Private Chef',['Private Chef','Catering','Meal Prep','Food Trucks','Classes + Culinary Learning','Other Food Service']],
+- 'find-crew':['crew','Find Crew',['Find Crew']], jobs:['crew','Jobs & Shifts',['Jobs & Shifts']],
+- 'prep-your-shift':['prep','Prep Your Shift',['Prep Your Shift']], 'list-services':['food','Provider Listings',['Provider Listings']]
+-} as const;
+-const legacy = new Set(['private-chefs','catering','find-crew','jobs','prep-your-shift','list-services','classes','start']);
+-const editorOrigins = new Map(Object.keys(sections).map(key=>['https://tach-'+key+'.ggg398.chatgpt.site',key]));
+-const publicOrigins = new Set([...marketplacePublicOrigins,marketplaceRuntimeOrigin]);
+-const input=z.object({
+- section:z.enum(Object.keys(sections) as [keyof typeof sections,...(keyof typeof sections)[]]),
+- name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),
+- city:z.string().trim().min(2).max(120),details:z.string().trim().min(8).max(1500),
+- service:z.string().trim().max(150).optional(),occasion:z.string().trim().max(120).optional(),
+- date:z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/).optional(),guests:z.number().int().min(1).max(10000).optional(),
+- consent:z.literal(true).optional(),key:z.string().regex(/^[a-f0-9]{64}$/),id:z.string().uuid(),website:z.literal('')
+-});
+-function permitted(req:Request){
+- const origin=req.headers.get('origin')||'';
+- return editorOrigins.has(origin)||(publicOrigins.has(origin)&&isMarketplaceSubmission(req));
+-}
+-function headers(req:Request){
+- const origin=req.headers.get('origin')||'';
+- return permitted(req)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}:null;
+-}
+-export function OPTIONS(req:Request){const h=headers(req);return new Response(null,{status:h?204:403,headers:h||{}});}
+-export async function POST(req:Request){
+- const h=headers(req);if(!h)return new Response(null,{status:403});
+- const reply=(data:unknown,status:number)=>Response.json(data,{status,headers:h});
+- try{
+-  const parsed=input.safeParse(await boundedJSON(req,10000));
+-  if(!parsed.success)return reply({error:'Check your name, email, location and inquiry.'},400);
+-  const {section,name,email,city,details,id,key,consent,occasion,date,guests}=parsed.data,origin=req.headers.get('origin')||'';
+-  const editor=editorOrigins.get(origin);
+-  if(editor&&editor!==section)return reply({error:'Open the inquiry from its service page.'},403);
+-  if(!consent&&!(editor===section&&legacy.has(section)))return reply({error:'Please give permission to follow up about your inquiry.'},400);
+-  const [initialLane,defaultService,allowed]=sections[section];const service=parsed.data.service||defaultService;
+-  if(!(allowed as readonly string[]).includes(service))return reply({error:'Choose a service offered by this category.'},400);
+-  if(date&&(!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date<new Date().toISOString().slice(0,10)))return reply({error:'Choose today or a future service date.'},400);
+-  const lane=section==='start'&&service==='Classes + Culinary Learning'?'class':initialLane;
+-  const db=env.DB;if(!db)return reply({error:'Intake is temporarily unavailable.'},503);
+-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),v=>v.toString(16).padStart(2,'0')).join('');
+-  const data=leadInput.parse({name,email,city,details,lane,service,source:section,contact:'Email',consent:true,routingConsent:false,marketing:false,occasion:occasion||'',date:date||'',flexible:!date,guests:guests||2});
+-  const existing=await db.prepare('SELECT token_hash,data FROM captured_leads WHERE id=?').bind(id).first<{token_hash:string,data:string}>();
+-  if(existing)return existing.token_hash===digest?reply({id},200):reply({error:'Please reload and try again.'},409);
+-  await protectSubmission(db,req,null,'quick-inquiry','create',data,8);
+-  const stamp=new Date().toISOString();
+-  await db.batch([
+-   db.prepare('INSERT INTO captured_leads VALUES (?,?,?,?,?,?,?,?)').bind(id,digest,'quick','Needs Details',JSON.stringify(data),null,stamp,stamp),
+-   db.prepare('INSERT INTO lead_activity VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),id,'visitor','Inquiry received','{}',stamp)
+-  ]);
+-  return reply({id},201);
+- }catch(error){
+-  if(error instanceof SubmissionError)return reply({error:error.message},error.status);
+-  return reply({error:'We could not confirm receipt. Please try again.'},503);
+- }
+-}
++export const dynamic='force-dynamic';
++const retired=()=>Response.json({error:'The free inquiry offer has been retired. Use TakeaChefHome.com.'},{status:410,headers:{'Cache-Control':'no-store'}});
++export const GET=retired;
++export const POST=retired;
++export const OPTIONS=retired;

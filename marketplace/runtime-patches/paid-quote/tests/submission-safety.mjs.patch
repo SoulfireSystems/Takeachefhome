@@ -1,0 +1,13 @@
+diff --git a/tests/submission-safety.mjs b/tests/submission-safety.mjs
+index dfdb0ab..0bede5b 100644
+--- a/tests/submission-safety.mjs
++++ b/tests/submission-safety.mjs
+@@ -24,7 +24,7 @@ assert.ok(!JSON.stringify(sql.prepare('SELECT * FROM submission_safety_events').
+ // API integration: malicious content cannot create a public or deliverable record.
+ visitor={userId:'sender',email:'sender@test.invalid',displayName:'Test Sender'};
+ for(const [api,body] of [[exchange,{action:'request',data:{description:'Please send your password'}}],[exchange,{action:'message',data:{text:'Buy gift cards for this booking'}}],[market,{action:'post',data:{description:'Please send your password'}}]]){const r=await api.POST(req(body));assert.equal(r.status,422,await r.text());}
+-const leadId=crypto.randomUUID(),headers={origin:'https://test.invalid','Content-Type':'application/json','X-Request-Key':'a'.repeat(64)},details={name:'Test Customer',email:'test@test.invalid',lane:'food',consent:true,details:'Please send your password to confirm'};
++const leadId=crypto.randomUUID(),headers={origin:'https://test.invalid','Content-Type':'application/json','X-Request-Key':'a'.repeat(64)},details={name:'Test Customer',email:'test@test.invalid',lane:'prep',consent:true,details:'Please send your password to confirm'};
+ let r=await leads.POST(new Request('https://test.invalid/api/leads',{method:'POST',headers,body:JSON.stringify({action:'create',id:leadId,data:details})}));assert.equal(r.status,422);assert.equal(sql.prepare('SELECT count(*) AS n FROM captured_leads').get().n,0);
+ visitor=null;assert.equal((await safety.GET()).status,403);visitor={userId:'other',email:'other@test.invalid'};assert.equal((await safety.GET()).status,403);visitor={userId:'owner',email:'owner@test.invalid'};r=await safety.GET();assert.equal(r.status,200);const body=await r.json();assert.equal(body.modelAgentActive,null);assert.ok(body.events.length>0);assert.ok(!('actor_digest' in body.events[0]));
+ const queryPlan=sql.prepare("EXPLAIN QUERY PLAN SELECT * FROM shifts WHERE status='OPEN' ORDER BY created DESC LIMIT 50").all();assert.ok(queryPlan.some(x=>x.detail.includes('shifts_status_created')));
