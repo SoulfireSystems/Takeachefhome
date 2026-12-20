@@ -1,0 +1,43 @@
+diff --git a/app/api/square/webhook/route.ts b/app/api/square/webhook/route.ts
+index 59ff8d1..bcf7225 100644
+--- a/app/api/square/webhook/route.ts
++++ b/app/api/square/webhook/route.ts
+@@ -2,6 +2,8 @@ import {env} from 'cloudflare:workers';
+ import {ConnectionError,openConfig,squareConfig,squareEvent,rawWebhook,verifySquareSignature} from '../../../../lib/service-connections';
+ export const dynamic='force-dynamic';
+ const out=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
++// Public reachability only. Never disclose merchant details or payment state.
++export function GET(){return out({service:'TakeaChefHome Square webhook',method:'POST'});}
+ export async function POST(req:Request){
+  try{
+   if(!env.DB)return out({error:'Connection unavailable.'},503);const db=env.DB,row=await db.prepare("SELECT * FROM service_connections WHERE provider='square'").first<any>();
+diff --git a/lib/service-connections.ts b/lib/service-connections.ts
+index 1f0517e..7c0d8e6 100644
+--- a/lib/service-connections.ts
++++ b/lib/service-connections.ts
+@@ -1,7 +1,9 @@
+ import {z} from 'zod';
+ 
++// Stable encryption context: do not change it when public routing changes.
+ export const connectionOrigin='https://prep-your-shift.ggg398.chatgpt.site';
+-export const squareWebhookURL=connectionOrigin+'/api/square/webhook';
++// Square signs the exact public subscription URL, not the internal upstream host.
++export const squareWebhookURL='https://www.takeachefhome.com/api/square/webhook';
+ export const providerName=z.enum(['square','zoho']);
+ export type Provider=z.infer<typeof providerName>;
+ const token=z.string().trim().min(8).max(2048).regex(/^[^\s\r\n]+$/);
+diff --git a/tests/connections.mjs b/tests/connections.mjs
+index 25c2171..e7313e1 100644
+--- a/tests/connections.mjs
++++ b/tests/connections.mjs
+@@ -25,6 +25,10 @@ const clean=JSON.stringify(await (await api.GET()).json());assert.ok(!clean.incl
+ responder=async(url,options)=>{assert.equal(url,'https://connect.squareupsandbox.com/v2/locations/LOC_TEST');assert.equal(options.headers.Authorization,'Bearer '+square.accessToken);return Response.json({location:{id:'LOC_TEST',merchant_id:'MERCHANT_TEST',status:'ACTIVE'}});};
+ r=await post({action:'verify',provider:'square'});assert.equal(r.status,200,await r.clone().text());assert.equal(sql.prepare("SELECT status FROM service_connections WHERE provider='square'").get().status,'verified');
+ const event={event_id:'event-001',merchant_id:'MERCHANT_TEST',type:'payment.updated',data:{object:{payment:{id:'payment-001',location_id:'LOC_TEST',order_id:'order-001',status:'COMPLETED',amount_money:{amount:200,currency:'USD'}}}}};
++assert.equal(lib.squareWebhookURL,'https://www.takeachefhome.com/api/square/webhook');
++assert.equal((await hook.GET()).status,200);
++const oldSignature=createHmac('sha256',square.signatureKey).update(lib.connectionOrigin+'/api/square/webhook'+JSON.stringify(event)).digest('base64');
++assert.equal((await hook.POST(new Request(lib.squareWebhookURL,{method:'POST',headers:{'x-square-hmacsha256-signature':oldSignature},body:JSON.stringify(event)}))).status,401);
+ async function webhook(value,valid=true){const raw=JSON.stringify(value),signature=valid?createHmac('sha256',square.signatureKey).update(lib.squareWebhookURL+raw).digest('base64'):'invalid';return hook.POST(new Request(lib.squareWebhookURL,{method:'POST',headers:{'x-square-hmacsha256-signature':signature},body:raw}));}
+ assert.equal((await webhook(event,false)).status,401);assert.equal(sql.prepare('SELECT count(*) n FROM square_connection_events').get().n,0);
+ r=await webhook(event);assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).entitlementChanged,false);await webhook(event);assert.equal(sql.prepare('SELECT count(*) n FROM square_connection_events').get().n,1);
