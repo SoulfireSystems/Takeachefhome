@@ -2,7 +2,6 @@
 "use strict";
 const c=JSON.parse(document.querySelector('#department-data').textContent),cfg=c.dynamic;
 const canonical='https://www.takeachefhome.com', base=c.standalone?canonical:'';
-const storage='tach.department.plan.v2.'+c.slug;
 const cut=(v,n=200)=>String(v??'').slice(0,n);
 const norm=v=>String(v??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
@@ -27,15 +26,11 @@ if(guide){
  const update=()=>{
   const v=planVariant(select.value);output.textContent=v.advice;
   check.replaceChildren(...v.needs.map(x=>make('li',x)));
-  action.textContent=c.quick&&c.slug!=='start'?'Use '+v.label+' in my inquiry':v.target==='planner.html'?'Open the planner':'Continue to '+v.label;
-  action.href=c.quick&&c.slug!=='start'?'index.html#inquire':route(v.target);
+  action.textContent=c.foodPlanning&&c.slug!=='start'?'Plan '+v.label:v.target==='planner.html'?'Open the planner':'Continue to '+v.label;
+  action.href=c.foodPlanning&&c.slug!=='start'?'planner.html?format='+encodeURIComponent(select.value):route(v.target);
  };
  select.addEventListener('change',update);update();
- action.addEventListener('click',e=>{
-  if(!c.quick||c.slug==='start')return;
-  const v=planVariant(select.value);
-  try{sessionStorage.setItem(storage,JSON.stringify({at:Date.now(),service:v.target,brief:v.label+' — '+v.needs.join('; ')+'. '}));}catch{}
- });
+
 }
 const guideSearch=document.querySelector('#guide-search');
 if(guideSearch){const blocks=[...document.querySelectorAll('[data-guide-item]')],counter=document.querySelector('#guide-results');
@@ -43,7 +38,7 @@ if(guideSearch){const blocks=[...document.querySelectorAll('[data-guide-item]')]
  guideSearch.addEventListener('input',update);update();
 }
 const selection=document.querySelector('#planner-variant');
-if(selection){const advice=document.querySelector('#planner-advice');const update=()=>{const v=planVariant(selection.value);advice.textContent=v.advice;};selection.addEventListener('change',update);update()}
+if(selection){const format=new URLSearchParams(location.search).get('format');if(format!==null&&[...selection.options].some(o=>o.value===format)){selection.value=format;selection.dispatchEvent(new Event('change'));}const advice=document.querySelector('#planner-advice');const update=()=>{const v=planVariant(selection.value);advice.textContent=v.advice;};selection.addEventListener('change',update);update()}
 const feed=document.querySelector('#live-directory');
 if(!feed)return;
 const form=feed.querySelector('form'),status=feed.querySelector('[role=status]'),results=feed.querySelector('#directory-results'),refresh=feed.querySelector('#refresh-feed'),category=form.elements.category,loadMore=feed.querySelector('#load-more');
@@ -69,7 +64,7 @@ function render(){
  if(state!=='ready')return;
  const filtered=visible();results.replaceChildren();
  status.textContent=filtered.length+' '+(cfg.feed==='shifts'?'open role'+(filtered.length===1?'':'s'):'published listing'+(filtered.length===1?'':'s'))+(filtered.length!==listings.length?' matching your filters':'');
- if(!filtered.length){const empty=make('div','','directory-empty');empty.append(make('h3',listings.length?'No matches for this search':'No published listings yet'),make('p',cfg.empty));const next=makeLink(c.quick?'#inquire':c.slug==='jobs'?'/talent/passport':c.slug==='prep-your-shift'?'planner.html':'/list-services',c.quick?'Send a quick inquiry':c.slug==='jobs'?'Create Talent Passport':c.slug==='prep-your-shift'?'Build prep specifications':'Create a provider profile','button');if(c.quick)next.onclick=()=>{const inquiry=document.querySelector('#inquiry');if(!inquiry)return;if(!inquiry.elements.city.value)inquiry.elements.city.value=form.elements.location.value;if(category.value){const opt=[...inquiry.elements.service.options].find(o=>o.value===category.value);if(opt)inquiry.elements.service.value=opt.value;else if(!inquiry.elements.details.value)inquiry.elements.details.value='Interested in '+category.value+'. ';}};empty.append(next);if(listings.length){const reset=make('button','Clear filters','secondary');reset.type='button';reset.onclick=()=>{form.reset();limit=9;render()};empty.append(reset)}results.append(empty)}
+ if(!filtered.length){const empty=make('div','','directory-empty');empty.append(make('h3',listings.length?'No matches for this search':'No published listings yet'),make('p',cfg.empty));const next=makeLink(c.foodPlanning?'planner.html':c.slug==='jobs'?'/talent/passport':c.slug==='prep-your-shift'?'planner.html':'/list-services',c.foodPlanning?'Build a service plan':c.slug==='jobs'?'Create Talent Passport':c.slug==='prep-your-shift'?'Build prep specifications':'Create a provider profile','button');empty.append(next);if(listings.length){const reset=make('button','Clear filters','secondary');reset.type='button';reset.onclick=()=>{form.reset();limit=9;render()};empty.append(reset)}results.append(empty)}
  else filtered.slice(0,limit).forEach(l=>results.append(card(l)));
  loadMore.hidden=filtered.length<=limit;
 }

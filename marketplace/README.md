@@ -14,21 +14,21 @@ The existing marketplace front door stays unchanged. Each department has indepen
 ## Department routes
 | Department | Public overview | Native workflow |
 | --- | --- | --- |
-| Private Chefs | /exchange/private-chefs/index.html | Quick inquiry / private chef directory |
-| Catering | /exchange/catering/index.html | Quick inquiry / caterer directory |
-| Meal Prep | /exchange/meal-prep/index.html | Quick inquiry / meal prep directory |
-| Food Trucks | /exchange/food-trucks/index.html | Quick inquiry |
-| Experiences | /exchange/experiences/index.html | Quick inquiry |
-| Cooking Classes | /exchange/classes/index.html | Quick inquiry / instructors |
+| Private Chefs | /exchange/private-chefs/index.html | Private chef directory and planning |
+| Catering | /exchange/catering/index.html | Caterer directory and planning |
+| Meal Prep | /exchange/meal-prep/index.html | Meal prep directory and planning |
+| Food Trucks | /exchange/food-trucks/index.html | Directory and planning |
+| Experiences | /exchange/experiences/index.html | Directory and planning |
+| Cooking Classes | /exchange/classes/index.html | Instructor directory and planning |
 | Jobs & Shifts | /exchange/jobs/index.html | Talent Network and Passport |
 | Prep Your Shift | /exchange/prep-your-shift/index.html | Prep orders, partners and capacity |
 | Kitchens & Storage | /exchange/kitchens/index.html | Checklist; reservations closed |
 | Chef Gear & Shop | /exchange/shop/index.html | Gear planner; checkout closed |
-| Plan Your Service | /exchange/start/index.html | Quick inquiry / full request form |
+| Plan Your Service | /exchange/start/index.html | Service selection and planning |
 | Find Crew | /exchange/find-crew/index.html | Employer posting and applicant selection |
 | Provider Listings | /exchange/list-services/index.html | Native profile and account |
 
-Every overview also has planner.html and guide.html in its own directory. The planner builds a local text brief; no order, quote or payment is created. Food-service quick forms use the existing /api/quick-inquiry endpoint; it must be published with the common runtime patch before release. Inquiries are saved with explicit consent and a secret private receipt; they are not sent automatically to suppliers, nor do they confirm a booking. The source for the runtime modification and isolated QA test is in runtime-patches/. The runtime itself is hosted separately. Never commit customer records, tokens or environment credentials.
+Every overview also has planner.html and guide.html in its own directory. The planner builds a local text brief; no order, quote or payment is created. The public free-inquiry form has been retired at the owner's direction. The custom-domain /api/quick-inquiry route returns 410; legacy new-intake URLs /start, /customer-intake, /request and /post-a-lead temporarily redirect to the service planning department; existing private records and receipt retrieval remain unchanged. The runtime patch is retained for historical recovery only. Quote checkout is not active. Never commit customer records, tokens or environment credentials.
 
 ## Operational checks remaining
 Test a controlled real visitor's request, receipt, customer account, provider replies, Talent Passport and admin queue in the deployed environment. Verify email delivery, actual supply and availability. Payments, reservations, paid calls, refunds and settlement require separate end-to-end verification before activation.

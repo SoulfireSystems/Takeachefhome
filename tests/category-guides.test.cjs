@@ -15,8 +15,8 @@ for(const e of catalog)test(e.slug+' three pages and useful planner',()=>{
   const conf=JSON.parse(html.match(/id="department-data">(.*?)<\/script>/)[1]);
   assert.equal(conf.slug,e.slug);
  }
- assert.equal(index.includes('id="inquiry"'),c.quick);
- if(c.quick){assert.match(index,/name="consent" required/);assert.match(index,/name="email" type="email" required/);assert.match(index,/id="inquiry-status"/);}
+ assert.doesNotMatch(index,/id="inquiry"|name="consent"|name="email" type="email"|Send (?:a )?quick inquiry|Free to inquire/i);
+ if(c.foodPlanning)assert.match(index,/New quote requests are not available until checkout is ready/);
  assert.equal((planner.match(/data-number/g)||[]).length,3);
  assert.match(planner,/id="copy-brief"/);assert.match(planner,/id="download-brief"/);
  assert.equal((guide.match(/<details data-guide-item>/g)||[]).length,c.faq.length);
@@ -25,7 +25,7 @@ for(const e of catalog)test(e.slug+' three pages and useful planner',()=>{
  new vm.Script(fs.readFileSync('public/exchange/'+e.slug+'/experience.js','utf8'));
 });
 test('planners perform distinct, correct arithmetic',()=>{
- const code=fs.readFileSync('marketplace/experience.js','utf8'),snippet=code.slice(code.indexOf('const fmt='),code.indexOf('const form=')).replace(/const dateMin=.*\n/,'').replace(/const storage=.*\n/,'');
+ const code=fs.readFileSync('marketplace/experience.js','utf8'),snippet=code.slice(code.indexOf('const fmt='),code.indexOf('const plan=')).replace(/const dateMin=.*\n/,'').replace(/const storage=.*\n/,'');
  const calc=vm.runInNewContext(snippet+'\ncalculate');
  assert.equal(calc([8,3,2],'multiply')[0],48);
  assert.equal(calc([100,20,2],'trucks')[0],3);
