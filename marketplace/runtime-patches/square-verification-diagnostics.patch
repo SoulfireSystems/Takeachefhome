@@ -1,0 +1,50 @@
+diff --git a/lib/service-connections.ts b/lib/service-connections.ts
+index 7c0d8e6..88f4ada 100644
+--- a/lib/service-connections.ts
++++ b/lib/service-connections.ts
+@@ -32,6 +32,27 @@ export async function verifyConnection(provider:Provider,raw:unknown,request:typ
+  if(provider==='square'){
+   const c=squareConfig.parse(raw),host=c.mode==='production'?'https://connect.squareup.com':'https://connect.squareupsandbox.com';
+-  const data=await jsonRequest(host+'/v2/locations/'+encodeURIComponent(c.locationId),{headers:{Authorization:'Bearer '+c.accessToken,'Square-Version':'2026-09-16'}},request);
+-  if(data.location?.id!==c.locationId||data.location?.merchant_id!==c.merchantId||data.location?.status!=='ACTIVE')throw new ConnectionError('Square did not confirm the selected active merchant location.',400);
++  // Show bounded, actionable diagnostics only to the owner. Never expose raw provider
++  // responses, access tokens, webhook keys, response headers, or exception text.
++  const mode=c.mode==='sandbox'?'Sandbox':'Production';
++  let res:Response;
++  try{res=await request(host+'/v2/locations/'+encodeURIComponent(c.locationId),{headers:{Authorization:'Bearer '+c.accessToken,'Square-Version':'2026-09-16','Accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});}
++  catch{throw new ConnectionError('Could not reach Square '+mode+'. This is a connection or timeout problem; retry before replacing credentials.',502);}
++  let data:any=null;
++  try{data=await res.json();}catch{/* An upstream error may not contain Square JSON. */}
++  if(!res.ok){
++   const codes=Array.isArray(data?.errors)?data.errors.map((e:any)=>e?.code):[];
++   if(codes.includes('ACCESS_TOKEN_EXPIRED')||codes.includes('ACCESS_TOKEN_REVOKED'))throw new ConnectionError('Square says the '+mode+' access token has expired or been revoked. Replace it with the current access token.',400);
++   if(codes.includes('UNAUTHORIZED')||res.status===401)throw new ConnectionError('Square '+mode+' rejected the access token (401). Copy the Access token, not the Application ID, from the matching environment in Square Developer Console.',400);
++   if(codes.includes('INSUFFICIENT_SCOPES'))throw new ConnectionError('Square denied the location permission. Use the matching '+mode+' access token with MERCHANT_PROFILE_READ.',400);
++   if(codes.includes('NOT_FOUND')||res.status===404)throw new ConnectionError('Square could not find the location (404) for this '+mode+' token. Confirm the full Location ID in the same test or production account.',400);
++   if(res.status===403)throw new ConnectionError('The '+mode+' location request was forbidden (403). Check token permissions and account access. If these are correct, contact the site owner to investigate connectivity.',403);
++   if(res.status===429)throw new ConnectionError('Square is limiting verification requests (429). Wait briefly and retry without replacing credentials.',429);
++   if(res.status>=500)throw new ConnectionError('Square or an upstream service returned '+res.status+'. Retry later; do not replace credentials yet.',502);
++   throw new ConnectionError('Square '+mode+' returned HTTP '+res.status+' while checking the location. Confirm the environment and location in Square API Explorer.',502);
++  }
++  if(!data?.location)throw new ConnectionError('Square returned an unexpected location response. Retry or contact the site owner; credentials were not confirmed.',502);
++  if(data.location.id!==c.locationId)throw new ConnectionError('Square returned a different Location ID. Choose the matching '+mode+' location in the Developer Console.',400);
++  if(data.location.merchant_id!==c.merchantId)throw new ConnectionError('The Merchant ID does not match the Square location. Use the merchant_id returned for that location in API Explorer.',400);
++  if(data.location.status!=='ACTIVE')throw new ConnectionError('Square confirmed the account but its selected location is not active.',400);
+   return c.mode==='production'?'Production merchant and location verified. Waiting for a signed payment event; paid access is not enabled.':'Sandbox merchant and location verified. Test mode only; paid access is not enabled.';
+  }
+diff --git a/tests/connections.mjs b/tests/connections.mjs
+index e7313e1..d67dd20 100644
+--- a/tests/connections.mjs
++++ b/tests/connections.mjs
+@@ -44,4 +44,11 @@ const over='x'.repeat(70000),overSig=createHmac('sha256',square.signatureKey).up
+ responder=async()=>Response.json({location:{id:'LOC_TEST',merchant_id:'WRONG',status:'ACTIVE'}});r=await post({action:'verify',provider:'square'});assert.equal(r.status,422);assert.equal((await webhook({...event,event_id:'unverified-event'})).status,503);
+ responder=async()=>{sql.prepare("UPDATE service_connections SET version='changed-during-check' WHERE provider='square'").run();return Response.json({location:{id:'LOC_TEST',merchant_id:'MERCHANT_TEST',status:'ACTIVE'}});};r=await post({action:'verify',provider:'square'});assert.equal(r.status,409);
++// Owner-only diagnostics remain sanitized and distinguish common Square failures.
++for(const [status,code,expected] of [[401,'UNAUTHORIZED','rejected the access token'],[403,'INSUFFICIENT_SCOPES','MERCHANT_PROFILE_READ'],[404,'NOT_FOUND','could not find the location'],[429,'RATE_LIMITED','limiting verification'],[503,'INTERNAL_SERVER_ERROR','returned 503']]){
++ responder=async()=>Response.json({errors:[{code,detail:'SECRET-FIXTURE-NEVER-RETURN'}]},{status});
++ const response=await post({action:'verify',provider:'square'}),message=(await response.json()).message;
++ assert.equal(response.status,422);assert.ok(message.includes(expected));assert.ok(!message.includes('SECRET-FIXTURE-NEVER-RETURN'));
++}
++responder=async()=>{throw Error('SECRET-FIXTURE-NEVER-RETURN')};r=await post({action:'verify',provider:'square'});assert.equal(r.status,422);assert.ok((await r.json()).message.includes('Could not reach Square Sandbox'));
+ const oldKey=environment.TACH_CONNECTIONS_KEY;delete environment.TACH_CONNECTIONS_KEY;r=await post({action:'save',provider:'square',config:square});assert.equal(r.status,503);environment.TACH_CONNECTIONS_KEY=oldKey;
+ r=await post({action:'save',provider:'square',config:{...square,arbitraryURL:'https://evil.invalid'}});assert.equal(r.status,400);
