@@ -1,0 +1,9 @@
+diff --git a/app/globals.css b/app/globals.css
+index 1b4475c..b078233 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -172,0 +173,4 @@ footer .tach-logo{width:225px}
++
++/* Primary actions inside reusable quick-action groups must keep their contrast. */
++.lc-app .quick button.lc-primary{background:var(--lc-blue,#2459ed);border-color:var(--lc-blue,#2459ed);color:#fff!important;min-height:48px;justify-content:center;text-align:center}
++.lc-app .quick button.lc-primary:hover:not(:disabled){background:#1744c0;border-color:#1744c0}
