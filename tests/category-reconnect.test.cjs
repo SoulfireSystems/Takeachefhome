@@ -3,7 +3,8 @@ test('approved front door, Talent and API route ownership stays intact',async()=
  const routes=(await cfg.rewrites()).beforeFiles;
  assert.equal(routes.find(x=>x.source==='/').destination,'https://prep-your-shift.ggg398.chatgpt.site/');
  assert.ok(!routes.some(x=>x.source.startsWith('/exchange')));
- assert.ok(routes.some(x=>x.source==='/api/quick-inquiry'));
+ assert.ok(!routes.some(x=>x.source==='/api/quick-inquiry'));
+ assert.match(fs.readFileSync('app/api/quick-inquiry/route.ts','utf8'),/status: 410/);
  assert.ok(!routes.some(x=>x.source.startsWith('/api/talent')));
  assert.equal(catalog.length,13);assert.equal(catalog.filter(x=>x.category).length,10);
  for(const c of catalog)assert.ok((await cfg.redirects())[1].source.includes(c.slug));

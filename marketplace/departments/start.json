@@ -3,15 +3,15 @@
   "title": "Plan Your Service",
   "brief": "One place to begin a request.",
   "headline": "What’s on your plate?",
-  "description": "Choose the closest fit. You can review the details before you send anything. A request is free and leaves the date open until you agree on terms.",
+  "description": "Choose the closest fit. You can review the details before you send anything. Save a planning brief while quote checkout is being prepared.",
   "question": "What do you need?",
   "mode": "navigate",
   "options": [
     [
       "A chef or caterer",
-      "/start",
-      "Start with your location, date, headcount and budget. Sign in to keep replies together.",
-      "Start my request"
+      "/exchange/private-chefs/planner.html",
+      "Start with your location, date, headcount and budget. Save a plan.",
+      "Plan chef service"
     ],
     [
       "Meals for the week",
