@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
       transportation: clean(body.transportation, 40) || null,
       certifications: strings(body.certifications, 20),
       verification_status: 'SELF-REPORTED',
-      application_status: body.available_now ? 'AVAILABLE NOW' : (allowedStatuses.has(application_status) ? application_status : 'NEW'),
+      application_status: allowedStatuses.has(application_status) ? application_status : 'NEW',
       profile_completion,
       source: clean(body.source, 80) || 'talent-site',
       referral_source: clean(body.referral_source, 100) || null,
