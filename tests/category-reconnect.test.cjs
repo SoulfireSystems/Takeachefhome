@@ -21,7 +21,7 @@ test('all 39 pages link to existing category and native routes',async()=>{
   for(const [,raw] of doc.matchAll(/href="(\/[^"]*)"/g)){
    const p=raw.split(/[?#]/)[0];
    if(p.startsWith('/exchange/'))assert.ok(fs.existsSync('public'+p),p);
-   else assert.ok(['/','/talent','/talent/home','/talent/passport'].includes(p)||routes.includes(p)||p.startsWith('/service/')||p.startsWith('/brand/'),p);
+   else assert.ok(['/','/talent','/talent/home','/talent/passport','/rules'].includes(p)||routes.includes(p)||p.startsWith('/service/')||p.startsWith('/brand/'),p);
   }
  }
 });

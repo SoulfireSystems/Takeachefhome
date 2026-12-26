@@ -18,10 +18,10 @@ export async function POST(req: NextRequest) {
     const state = clean(body.state, 2).toUpperCase();
     const zip = clean(body.zip, 15);
     const account_type = clean(body.account_type, 30);
-    const roles = strings(body.roles, 40);
+    const roles = Array.from(new Set(strings(body.roles, 120)));
     const categories = strings(body.talent_categories, 15);
     const opportunity_types = strings(body.opportunity_types, 15);
-    const availability = strings(body.availability, 15);
+    const availability = Array.from(new Set(strings(body.availability, 15)));
     const compensation_type = strings(body.compensation_type, 10);
 
     if (!first_name || !last_name || !email.includes('@') || !phone || !city || state.length !== 2 || !zip || !roles.length || !categories.length || !opportunity_types.length || !availability.length || !body.communications_consent) {
