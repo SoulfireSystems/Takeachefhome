@@ -1,0 +1,19 @@
+import {notFound} from 'next/navigation';
+import Link from 'next/link';
+import SiteBrand from '@/components/site-brand';
+import ProviderCard from '@/components/provider-card';
+import {getPublicProvider,publicProviderName,publicProviderPrice,services} from '@/lib/public-providers';
+export const dynamic='force-dynamic';
+export default async function ProviderPage({params}:{params:Promise<{id:string}>}){
+ const {id}=await params; const provider=await getPublicProvider(id);if(!provider)notFound();
+ const p=provider, name=publicProviderName(p);
+ return <main className="min-h-screen bg-[#f4eedf] text-[#112443]">
+ <header className="border-b border-[#d4a64f] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-4 p-4"><SiteBrand/><Link className="font-bold text-[#135dff]" href="/providers">← The Roster</Link></div></header>
+ <div className="mx-auto grid max-w-6xl gap-8 px-4 py-9 lg:grid-cols-[350px_1fr]">
+ <aside><ProviderCard provider={p}/></aside>
+ <section><p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">{p.card_number===1?'Founding Professional #001':'Culinary Professional'}</p><h1 className="mt-2 font-serif text-5xl font-black">{name}</h1><p className="mt-3 text-lg font-bold">{p.professional_title||p.professional_type} · {[p.city,p.state].filter(Boolean).join(', ')}</p>
+ <section className="mt-6 rounded border border-[#173889] bg-[#fffcf5] p-5"><h2 className="font-serif text-2xl font-bold">Services</h2><div className="mt-3 flex flex-wrap gap-2">{(p.services||[]).map(x=><span key={x} className="rounded border border-[#173889] px-3 py-2 text-sm">{services[x]||x}</span>)}</div><p className="mt-5 font-bold">Service minimum: {publicProviderPrice(p)}</p><p className="mt-3 text-sm leading-relaxed">Final pricing and availability are confirmed for each request. Online quote requests are not yet open for this profile.</p><a href="/paid-request" className="mt-4 inline-block rounded bg-[#135dff] px-4 py-3 font-bold text-white">View request options</a></section>
+ {p.bio&&<section className="mt-7"><h2 className="font-serif text-2xl font-bold">About {name}</h2><p className="mt-3 whitespace-pre-wrap leading-7">{p.bio}</p></section>}
+ {([[p.career_highlights,'Career highlights'],[p.specialties,'Specialties'],[p.credentials,'Training & credentials (self-reported)'],[p.markets_worked,'Markets worked']] as [string[]|null,string][]).map(([items,title])=>items?.length?<section key={title} className="mt-7"><h2 className="font-serif text-2xl font-bold">{title}</h2><ul className="mt-3 list-disc space-y-2 pl-5">{items.map((x,i)=><li key={i}>{x}</li>)}</ul></section>:null)}
+ </section></div></main>
+}

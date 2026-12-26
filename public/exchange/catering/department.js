@@ -49,7 +49,8 @@ function visible(){
 function card(l){
  const el=make('article','','listing-card');
  const top=make('div','','listing-top');
- if(l.photo&&/^[A-Za-z0-9_-]{1,100}$/.test(l.photo)){
+ if(l.imageUrl&&/^\/brand\/[A-Za-z0-9_.-]+$/.test(l.imageUrl)){const pic=document.createElement('img');pic.src=base+l.imageUrl;pic.alt=cut(l.title,100);pic.loading='lazy';pic.onerror=()=>pic.remove();top.append(pic);}
+ else if(l.photo&&/^[A-Za-z0-9_-]{1,100}$/.test(l.photo)){
   const pic=document.createElement('img');pic.src=base+'/api/files?id='+encodeURIComponent(l.photo);pic.alt=cut(l.title,100);pic.loading='lazy';pic.onerror=()=>pic.remove();top.append(pic);
  }
  const title=make('div');title.append(make('p',l.kind==='shift'?'Open shift':l.kind==='partner'?'Published prep partner':'Published service profile','listing-kind'),make('h3',cut(l.title,180)),make('p',l.location||'Service area not specified','fine'));top.append(title);el.append(top);
