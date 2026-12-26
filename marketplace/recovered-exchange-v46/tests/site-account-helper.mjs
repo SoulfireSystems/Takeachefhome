@@ -1,0 +1,2 @@
+import {readFileSync} from 'node:fs';import vm from 'node:vm';import ts from 'typescript';
+export function siteAccountModule(env){const module={exports:{}};const code=ts.transpileModule(readFileSync('lib/site-account.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;vm.runInNewContext(code,{exports:module.exports,require:n=>{if(n==='cloudflare:workers')return {env};throw Error(n);},Date,crypto,TextEncoder,Uint8Array});return module.exports;}

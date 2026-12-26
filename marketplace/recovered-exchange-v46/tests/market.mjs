@@ -1,0 +1,43 @@
+import {marketplaceOriginModule} from './marketplace-origin-helper.mjs';
+import {safetyModule} from './submission-safety-helper.mjs';
+import {siteAccountModule} from './site-account-helper.mjs';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import assert from 'node:assert/strict';
+const sql=new DatabaseSync(':memory:');
+for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())sql.exec(readFileSync('drizzle/'+f,'utf8'));
+let visitor=null;
+const DB={prepare(query){let args=[];return {bind(...a){args=a;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return sql.prepare(query).run(...args)}}},async batch(statements){sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+const code=ts.transpileModule(readFileSync('app/api/market/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const context={exports:{},require(name){if(name.includes('marketplace-origin'))return marketplaceOriginModule();if(name.includes('submission-safety'))return safetyModule();if(name.includes('site-account'))return siteAccountModule({DB,ADMIN_EMAILS:'admin@test.invalid'});if(name==='cloudflare:workers')return {env:{DB,ADMIN_EMAILS:'admin@test.invalid'}};if(name.includes('account-auth'))return {getAccountUser:async()=>visitor};throw Error(name);},Response,Request,URL,crypto,console};
+vm.runInNewContext(code,context);const api=context.exports;
+const who=(id)=>visitor=id?{userId:id,displayName:id,email:id==='admin'?'admin@test.invalid':id+'@test.invalid'}:null;
+async function post(data,success=true){let r=await api.POST(new Request('https://test.invalid/api/market',{method:'POST',headers:{'Content-Type':'application/json',origin:'https://test.invalid'},body:JSON.stringify(data)}));let j=await r.json();assert.equal(r.ok,success,JSON.stringify(j));return j;}
+async function get(q=''){let r=await api.GET(new Request('https://test.invalid/api/market'+q));assert.equal(r.ok,true,await r.clone().text());return r.json();}
+who(null);assert.equal((await get()).board.length,0);await post({action:'profile'},false);
+who('operator');await post({action:'profile',kind:'operator',data:{name:'Test operation',city:'Raleigh',state:'NC',adult:true}});
+const shift={tasks:[{task:'40 lb onions',priority:'MUST COMPLETE'}],roles:[{role:'Prep Cook',count:1,rate:28}],date:'2030-10-17',start:'08:00',end:'15:00',hours:7,city:'Raleigh',state:'NC',zip:'27601',address:'PRIVATE TEST LOCATION',contact:'PRIVATE CONTACT',description:'Vegetable prep',environment:'Commercial kitchen',businessType:'Caterer',agree:true};
+await post({action:'post',data:{...shift,roles:[{role:'Prep Cook',count:1,rate:0}]}},false);
+let {id:sid}=await post({action:'post',data:shift});assert.equal((await get()).board.length,0);
+who('w1');await post({action:'shiftStatus',id:sid,status:'OPEN'},false);
+who('admin');await post({action:'shiftStatus',id:sid,status:'OPEN'});
+who(null);let board=await get();assert.equal(board.board.length,1);assert.equal(board.board[0].address,undefined);assert.equal(board.board[0].contact,undefined);let rid=board.board[0].roles[0].id;assert.equal(board.board[0].roles[0].rate*board.board[0].hours,196);
+for(const w of ['w1','w2']){who(w);await post({action:'profile',kind:'worker',data:{name:w,city:'Raleigh',state:'NC',role:'Prep Cook',adult:true}});await post({action:'apply',shift:sid,role:rid,data:{available:true,transport:true,tools:true}});}
+who('w1');await post({action:'apply',shift:sid,role:rid,data:{available:true,transport:true,tools:true}},false);assert.equal((await get('?shift='+sid)).address,undefined);
+who('operator');let ops=await get();assert.equal(ops.applicants.length,2);let a1=ops.applicants.find(x=>x.worker==='w1').id,a2=ops.applicants.find(x=>x.worker==='w2').id;await post({action:'application',id:a1,status:'ACCEPTED'});await post({action:'application',id:a2,status:'ACCEPTED'},false);assert.equal((await get('?shift='+sid)).remaining,0);
+who('w1');assert.equal((await get('?shift='+sid)).address,undefined);await post({action:'application',id:a1,status:'CONFIRM'});assert.equal((await get('?shift='+sid)).address,'PRIVATE TEST LOCATION');
+who('w2');assert.equal((await get('?shift='+sid)).address,undefined);await post({action:'application',id:a1,status:'CONFIRM'},false);await post({action:'record',kind:'checkin',data:{shift:sid}},false);
+who('w1');await post({action:'application',id:a1,status:'WITHDRAWN'});assert.equal((await get('?shift='+sid)).address,undefined);
+who('operator');assert.equal((await get('?shift='+sid)).remaining,1);await post({action:'application',id:a2,status:'ACCEPTED'});
+who('w2');await post({action:'application',id:a2,status:'CONFIRM'});await post({action:'record',kind:'checkin',data:{shift:sid}});await post({action:'record',kind:'rating',target:'operator',data:{shift:sid}},false);
+who('operator');await post({action:'editShift',id:sid,role:rid,data:{date:'2030-10-17',start:'08:00',end:'15:00',count:2}});who('w2');assert.equal((await get('?shift='+sid)).address,undefined);who('admin');await post({action:'shiftStatus',id:sid,status:'OPEN'});who('w2');await post({action:'application',id:a2,status:'CONFIRM'});who('operator');await post({action:'shiftStatus',id:sid,status:'IN PROGRESS'});await post({action:'shiftStatus',id:sid,status:'COMPLETED'});
+who('w2');await post({action:'record',kind:'work_complete',data:{shift:sid}});await post({action:'record',kind:'rating',target:'operator',data:{shift:sid,dimensions:{Communication:5}}});await post({action:'report',target:'operator',type:'Payment delayed',details:'Test report'});
+who('operator');await post({action:'report',target:'w2',type:'No-show',details:'Review needed'});await post({action:'reviewReport',id:'x',outcome:'x'},false);
+who('w2');let r=(await get()).reports.find(r=>r.target==='w2');await post({action:'respondReport',id:r.id,response:'I attended'});
+who('admin');let a=await get();assert.equal(a.allReports.length,2);await post({action:'reviewReport',id:r.id,outcome:'No penalty; response reviewed'});await post({action:'userStatus',target:'w2',status:'suspended',reason:'Test only'});
+who('w2');await post({action:'record',kind:'saved_search',data:{}},false);
+who('admin');await post({action:'userStatus',target:'w2',status:'restored',reason:'Test only'});
+who('w2');await post({action:'record',kind:'saved_search',data:{name:'Raleigh',filters:{city:'Raleigh'}}});
+console.log('PASS: empty board, authentication, validation, moderation, privacy, applications, capacity, confirmation, withdrawal, check-in, completion, reports, review, suspension and restoration. All test data remained in memory.');

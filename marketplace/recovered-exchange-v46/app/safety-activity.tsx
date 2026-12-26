@@ -1,0 +1,9 @@
+'use client';
+import {accountFetch as fetch} from '../lib/account-fetch';
+import {useEffect,useState} from 'react';
+export default function SafetyActivity(){
+ const [data,setData]=useState<any>(null),[error,setError]=useState('');
+ async function load(){setError('');try{const r=await fetch('/api/safety'),v:any=await r.json();if(!r.ok)throw Error(v.error);setData(v);}catch(e:any){setError(e.message);}}
+ useEffect(()=>{load();},[]);
+ return <div className="lc-panel"><span className="lc-eyebrow">MARKETPLACE PROTECTION</span><h2>Submission safeguards</h2><p>Flagged submissions stop automatically. The sender can correct the content and try again.</p><button className="lc-secondary" onClick={load}>Refresh activity</button>{error&&<p role="alert">{error}</p>}{!data&&!error&&<p role="status">Loading activity…</p>}{data&&<><p className="lc-fine">Latest {data.limit} stopped submission groups · {data.retentionDays}-day retention · repeated attempts are grouped per minute.</p>{!data.events.length?<p>No stopped submissions in this activity window.</p>:<ol className="lc-timeline">{data.events.map((e:any)=><li key={e.id}><small>{new Date(e.created).toLocaleString()}</small><strong>{e.lane} · {e.action}</strong><p>{e.codes.join(' · ').replaceAll('_',' ')}</p></li>)}</ol>}<h3>ChatGPT intake reviews</h3><p className="lc-fine">{data.heartbeat?'Last verified tool connection: '+new Date(data.heartbeat.checked).toLocaleString():'The private ChatGPT tool connection has not been verified.'} A connection check does not prove a background schedule is running.</p>{!data.reviews?.length?<p>No recorded intake reviews yet.</p>:<ol className="lc-timeline">{data.reviews.map((r:any)=><li key={r.id}><small>{new Date(r.created).toLocaleString()}</small><strong>{r.decision.replaceAll('_',' ')}</strong><p>{r.reason.replaceAll('_',' ')}</p></li>)}</ol>}</>}</div>;
+}

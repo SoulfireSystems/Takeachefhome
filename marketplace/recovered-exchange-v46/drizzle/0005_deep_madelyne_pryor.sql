@@ -1,0 +1,21 @@
+CREATE INDEX `applications_worker_created` ON `applications` (`worker`,`created`);--> statement-breakpoint
+CREATE INDEX `lead_rate_created` ON `captured_leads` (`rate_key`,`created`);--> statement-breakpoint
+CREATE INDEX `lead_updated` ON `captured_leads` (`updated`);--> statement-breakpoint
+CREATE INDEX `requests_owner_created` ON `customer_requests` (`owner`,`created`);--> statement-breakpoint
+CREATE INDEX `messages_sender_created` ON `exchange_messages` (`sender`,`created`);--> statement-breakpoint
+CREATE INDEX `messages_recipient_created` ON `exchange_messages` (`recipient`,`created`);--> statement-breakpoint
+CREATE INDEX `messages_thread_created` ON `exchange_messages` (`thread`,`created`);--> statement-breakpoint
+CREATE INDEX `lead_accounts_user` ON `lead_accounts` (`user_id`);--> statement-breakpoint
+CREATE INDEX `lead_activity_thread_created` ON `lead_activity` (`lead_id`,`created`);--> statement-breakpoint
+CREATE INDEX `prep_lines_order` ON `prep_line_items` (`order_id`);--> statement-breakpoint
+CREATE INDEX `prep_orders_owner_created` ON `prep_orders` (`owner`,`created`);--> statement-breakpoint
+CREATE INDEX `prep_orders_partner_status` ON `prep_orders` (`partner`,`status`);--> statement-breakpoint
+CREATE INDEX `prep_quotes_order` ON `prep_quotes` (`order_id`);--> statement-breakpoint
+CREATE INDEX `providers_status_created` ON `provider_profiles` (`status`,`created`);--> statement-breakpoint
+CREATE INDEX `records_owner_created` ON `records` (`owner`,`created`);--> statement-breakpoint
+CREATE INDEX `records_kind_target_created` ON `records` (`kind`,`target`,`created`);--> statement-breakpoint
+CREATE INDEX `recipients_provider_created` ON `request_recipients` (`provider_id`,`created`);--> statement-breakpoint
+CREATE INDEX `shift_roles_shift` ON `shift_roles` (`shift_id`);--> statement-breakpoint
+CREATE INDEX `shift_tasks_shift` ON `shift_tasks` (`shift_id`);--> statement-breakpoint
+CREATE INDEX `shifts_status_created` ON `shifts` (`status`,`created`);--> statement-breakpoint
+CREATE INDEX `shifts_owner_created` ON `shifts` (`owner`,`created`);
