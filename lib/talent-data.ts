@@ -43,3 +43,5 @@ export const STATE_NAMES: Record<string,string> = {
 
 export const CUISINE_TAGS = ['Southern','Global','Caribbean','Latin','Italian','French','Asian','Mediterranean','African','BBQ','Seafood','Pastry','Vegan','Plant-Based','Gluten-Free','Fine Dining','Comfort Food','High-Volume','Banquet','Live Fire'];
 export const WORK_BACKGROUNDS = ['Restaurant','Hotel / Resort','Catering','Private Chef','Personal Chef','Banquets','Institutional Food Service','Food Truck','Bakery','Meal Prep','Events','Production Kitchen','Corporate Dining','Military / Government Food Service','Other'];
+
+export const AVAILABILITY_CHOICES = ['Full-time','Part-time','Weekday mornings','Weekday afternoons','Weekday evenings','Friday','Saturday','Sunday','Weekends','Overnight','On-call / Last-minute','Flexible'] as const;

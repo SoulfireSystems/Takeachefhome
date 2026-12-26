@@ -1,23 +1,29 @@
 'use client';
 import { FormEvent, useState } from 'react';
 import SiteBrand from '@/components/site-brand';
-import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES } from '@/lib/talent-data';
+import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
 
 const field='mt-1 block w-full rounded-lg border border-[#9caac0] bg-white px-3 py-3 text-[#112443] focus:outline-[#135dff]';
 export default function JoinTalent(){
- const [category,setCategory]=useState('');
+ const [categories,setCategories]=useState<string[]>([]);
+ const [roles,setRoles]=useState<string[]>([]);
+ const [availability,setAvailability]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [saved,setSaved]=useState('');
- const roles=TALENT_CATEGORIES.find(c=>c.id===category)?.roles||[];
+ const roleChoices=Array.from(new Set(TALENT_CATEGORIES.filter(c=>categories.includes(c.id)).flatMap(c=>[...c.roles])));
+ const toggleCategory=(id:string)=>{const next=categories.includes(id)?categories.filter(c=>c!==id):[...categories,id];setCategories(next);const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>next.includes(c.id)).flatMap(c=>[...c.roles]));setRoles(prev=>prev.filter(r=>allowed.has(r)));};
+ const toggle=(values:string[],value:string)=>values.includes(value)?values.filter(v=>v!==value):[...values,value];
  async function submit(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy)return;setBusy(true);setError('');
+  e.preventDefault();if(busy)return;setError('');
+  if(!categories.length||!roles.length||!availability.length){setError('Select at least one category, role and availability option.');return;}
+  setBusy(true);
   const f=new FormData(e.currentTarget), v=(k:string)=>String(f.get(k)||'').trim();
   try{
    const res=await fetch('/api/talent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     first_name:v('first_name'),last_name:v('last_name'),professional_name:v('professional_name'),email:v('email'),phone:v('phone'),
-    account_type:v('account_type'),talent_categories:[category],roles:[v('role')],city:v('city'),state:v('state'),zip:v('zip'),
-    opportunity_types:f.getAll('opportunity_types'),availability:[v('availability')],communications_consent:f.get('consent')==='on',
+    account_type:v('account_type'),talent_categories:categories,roles,city:v('city'),state:v('state'),zip:v('zip'),
+    opportunity_types:f.getAll('opportunity_types'),availability,communications_consent:f.get('consent')==='on',
     preferred_contact:'Email',bio:v('bio'),source:'marketplace-free-join'
    })});
    const data=await res.json();if(!res.ok||!data.talent_id)throw Error(data.error||'We could not save your registration. Please try again.');
@@ -35,11 +41,12 @@ export default function JoinTalent(){
  <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
  <label className="block">How do you work?<select name="account_type" required className={field}><option value="">Choose</option><option>Solo professional</option><option>Business / team</option></select></label>
  <label className="block">Business or professional name (if applicable)<input name="professional_name" className={field}/></label>
- <div className="grid gap-4 sm:grid-cols-2"><label>Category<select required value={category} onChange={e=>setCategory(e.target.value)} className={field}><option value="">Choose</option>{TALENT_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label>Primary role<select key={category} name="role" required disabled={!category} className={field}><option value="">Choose</option>{roles.map(r=><option key={r}>{r}</option>)}</select></label></div>
+ <fieldset><legend className="font-bold">Work categories</legend><p className="mt-1 text-sm">Select all that apply.</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{TALENT_CATEGORIES.map(c=><label key={c.id} className="flex items-center gap-2"><input type="checkbox" checked={categories.includes(c.id)} onChange={()=>toggleCategory(c.id)}/>{c.title}</label>)}</div></fieldset>
+ <fieldset><legend className="font-bold">Professional roles</legend><p className="mt-1 text-sm">Choose every role that fits your experience. Your first selection is your main profile title; all selected roles are saved.</p>{!categories.length?<p className="mt-2 text-sm text-slate-600">Select your work categories first.</p>:<div className="mt-2 grid gap-2 sm:grid-cols-2">{roleChoices.map(r=><label key={r} className="flex items-center gap-2"><input type="checkbox" checked={roles.includes(r)} onChange={()=>setRoles(prev=>toggle(prev,r))}/>{r}</label>)}</div>}{roles.length>0&&<p className="mt-2 text-sm font-semibold">Selected: {roles.join(', ')}</p>}</fieldset>
  <div className="grid gap-4 sm:grid-cols-3"><label>City<input name="city" required autoComplete="address-level2" className={field}/></label><label>State<select required name="state" className={field}><option value="">Choose</option>{Object.entries(STATE_NAMES).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label>ZIP<input name="zip" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" required className={field}/></label></div>
  <div className="grid gap-4 sm:grid-cols-2"><label>Email<input name="email" type="email" autoComplete="email" required className={field}/></label><label>Phone<input name="phone" type="tel" autoComplete="tel" required className={field}/></label></div>
  <fieldset><legend className="font-bold">What opportunities interest you?</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{OPPORTUNITY_TYPES.map(([name])=><label key={name} className="flex items-center gap-2"><input type="checkbox" name="opportunity_types" value={name}/>{name}</label>)}</div></fieldset>
- <label className="block">Availability<select required name="availability" className={field}><option value="">Choose</option>{['Weekday mornings','Weekday afternoons','Weekday evenings','Friday','Saturday','Sunday','Overnight','On-call / Last-minute','Flexible'].map(a=><option key={a}>{a}</option>)}</select></label>
+ <fieldset><legend className="font-bold">Availability</legend><p className="mt-1 text-sm">Choose all the schedules you are available for.</p><label className="mt-3 flex items-center gap-2 font-bold"><input type="checkbox" checked={AVAILABILITY_CHOICES.every(a=>availability.includes(a))} onChange={e=>setAvailability(e.target.checked?[...AVAILABILITY_CHOICES]:[])}/>All availability options</label><div className="mt-2 grid gap-2 sm:grid-cols-2">{AVAILABILITY_CHOICES.map(a=><label key={a} className="flex items-center gap-2"><input type="checkbox" checked={availability.includes(a)} onChange={()=>setAvailability(prev=>toggle(prev,a))}/>{a}</label>)}</div></fieldset>
  <label className="block">A little about your work (optional)<textarea name="bio" rows={3} maxLength={1200} className={field}/></label>
  <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-1"/> <span>I agree to be contacted about my registration and relevant marketplace opportunities. I have read the <a className="underline" href="/privacy" target="_blank" rel="noreferrer">privacy policy</a> and <a className="underline" href="/rules" target="_blank" rel="noreferrer">marketplace rules</a>.</span></label>
  {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
