@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';
+const output={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/directory-search.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:output});
+const match=output.matchesDirectoryQuery;
+const provider={business:'Morning Coffee Cart',name:'Example Test Provider',categories:['Espresso + Coffee Carts'],cuisines:'Coffee',bio:'Coffee for weddings and office celebrations'};
+assert.equal(match(provider,'COFFEE wedding'),true);
+assert.equal(match(provider,'pasta'),false);
+assert.equal(match(provider,''),true);
+assert.equal(match(provider,'coffee pasta'),false);
+assert.equal(match({},'chef'),false);
+const css=fs.readFileSync('app/globals.css','utf8');
+assert.ok(css.includes('@media(max-width:520px)'));
+const home=fs.readFileSync('app/directory-home.tsx','utf8');
+assert.ok(!/href=["']#['"]/.test(home),'No placeholder links');
+assert.ok(!/\.dc\.html|Open a desk|Selected Table|No fabricated/.test(home),'Reference placeholders/internal copy must not ship');
+console.log('PASS: provider keyword matching, all-word filtering, blank queries and reference placeholder removal.');

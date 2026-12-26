@@ -1,11 +1,14 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {execFileSync}=require('node:child_process');const catalog=require('../marketplace/index.json');const cfg=require('../next.config.js');
 test('approved front door, Talent and API route ownership stays intact',async()=>{
  const routes=(await cfg.rewrites()).beforeFiles;
- assert.equal(routes.find(x=>x.source==='/').destination,'https://prep-your-shift.ggg398.chatgpt.site/');
+ assert.ok(!routes.some(x=>x.source==='/'));
+ assert.match(fs.readFileSync('app/page.tsx','utf8'),/href="\/talent\/join"/);
+ assert.doesNotMatch(fs.readFileSync('app/page.tsx','utf8'),/chatgpt\.site/);
  assert.ok(!routes.some(x=>x.source.startsWith('/exchange')));
  assert.ok(!routes.some(x=>x.source==='/api/quick-inquiry'));
  assert.ok(routes.some(x=>x.source==='/my-request'));
- for(const source of ['/start','/customer-intake','/request','/post-a-lead']){assert.ok(!routes.some(x=>x.source===source));assert.equal((await cfg.redirects()).find(x=>x.source===source).destination,'/exchange/start/index.html');}
+ for(const source of ['/start','/request','/post-a-lead']){assert.ok(!routes.some(x=>x.source===source));assert.equal((await cfg.redirects()).find(x=>x.source===source).destination,'/paid-request');}
+ assert.ok(routes.some(x=>x.source==='/customer-intake'));
  assert.match(fs.readFileSync('app/api/quick-inquiry/route.ts','utf8'),/status: 410/);
  assert.ok(!routes.some(x=>x.source.startsWith('/api/talent')));
  assert.equal(catalog.length,13);assert.equal(catalog.filter(x=>x.category).length,10);

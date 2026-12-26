@@ -1,5 +1,50 @@
-import { redirect } from 'next/navigation';
+'use client';
+import { FormEvent, useState } from 'react';
+import SiteBrand from '@/components/site-brand';
+import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES } from '@/lib/talent-data';
 
-export default function TalentJoinPage(){
-  redirect('/talent/passport');
+const field='mt-1 block w-full rounded-lg border border-[#9caac0] bg-white px-3 py-3 text-[#112443] focus:outline-[#135dff]';
+export default function JoinTalent(){
+ const [category,setCategory]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [saved,setSaved]=useState('');
+ const roles=TALENT_CATEGORIES.find(c=>c.id===category)?.roles||[];
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(busy)return;setBusy(true);setError('');
+  const f=new FormData(e.currentTarget), v=(k:string)=>String(f.get(k)||'').trim();
+  try{
+   const res=await fetch('/api/talent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    first_name:v('first_name'),last_name:v('last_name'),professional_name:v('professional_name'),email:v('email'),phone:v('phone'),
+    account_type:v('account_type'),talent_categories:[category],roles:[v('role')],city:v('city'),state:v('state'),zip:v('zip'),
+    opportunity_types:f.getAll('opportunity_types'),availability:[v('availability')],communications_consent:f.get('consent')==='on',
+    preferred_contact:'Email',bio:v('bio'),source:'marketplace-free-join'
+   })});
+   const data=await res.json();if(!res.ok||!data.talent_id)throw Error(data.error||'We could not save your registration. Please try again.');
+   setSaved(data.talent_id);
+  }catch(e){setError(e instanceof Error?e.message:'Registration could not be saved. Please try again.');}finally{setBusy(false)}
+ }
+ return <main className="min-h-screen bg-[#f4eedf] text-[#112443]">
+ <header className="border-b border-[#d4a64f] bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4"><SiteBrand talent/><a href="/talent/home" className="text-sm font-bold">My Talent Passport</a></div></header>
+ <section className="mx-auto max-w-2xl px-4 py-10">
+ <p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">The Culinary Exchange</p>
+ <h1 className="mt-3 font-serif text-4xl font-bold sm:text-5xl">Join the Talent Network</h1>
+ <p className="mt-3 leading-7">Create your free profile. No signup fee, no subscription and no fee to submit a quote. Tell us who you are and where you work.</p>
+ {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p><p className="mt-2">Your profile is awaiting review. You can open your private Talent Home now.</p><a href="/talent/home" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Open my Talent Home</a></div>:
+ <form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border border-[#173889] bg-[#fffcf5] p-5 sm:p-7">
+ <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
+ <label className="block">How do you work?<select name="account_type" required className={field}><option value="">Choose</option><option>Solo professional</option><option>Business / team</option></select></label>
+ <label className="block">Business or professional name (if applicable)<input name="professional_name" className={field}/></label>
+ <div className="grid gap-4 sm:grid-cols-2"><label>Category<select required value={category} onChange={e=>setCategory(e.target.value)} className={field}><option value="">Choose</option>{TALENT_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label>Primary role<select key={category} name="role" required disabled={!category} className={field}><option value="">Choose</option>{roles.map(r=><option key={r}>{r}</option>)}</select></label></div>
+ <div className="grid gap-4 sm:grid-cols-3"><label>City<input name="city" required autoComplete="address-level2" className={field}/></label><label>State<select required name="state" className={field}><option value="">Choose</option>{Object.entries(STATE_NAMES).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label>ZIP<input name="zip" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" required className={field}/></label></div>
+ <div className="grid gap-4 sm:grid-cols-2"><label>Email<input name="email" type="email" autoComplete="email" required className={field}/></label><label>Phone<input name="phone" type="tel" autoComplete="tel" required className={field}/></label></div>
+ <fieldset><legend className="font-bold">What opportunities interest you?</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{OPPORTUNITY_TYPES.map(([name])=><label key={name} className="flex items-center gap-2"><input type="checkbox" name="opportunity_types" value={name}/>{name}</label>)}</div></fieldset>
+ <label className="block">Availability<select required name="availability" className={field}><option value="">Choose</option>{['Weekday mornings','Weekday afternoons','Weekday evenings','Friday','Saturday','Sunday','Overnight','On-call / Last-minute','Flexible'].map(a=><option key={a}>{a}</option>)}</select></label>
+ <label className="block">A little about your work (optional)<textarea name="bio" rows={3} maxLength={1200} className={field}/></label>
+ <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-1"/> <span>I agree to be contacted about my registration and relevant marketplace opportunities. I have read the <a className="underline" href="/privacy" target="_blank" rel="noreferrer">privacy policy</a> and <a className="underline" href="/rules" target="_blank" rel="noreferrer">marketplace rules</a>.</span></label>
+ {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+ <button type="submit" disabled={busy} className="w-full rounded-lg bg-[#135dff] px-5 py-4 font-bold text-white disabled:opacity-60">{busy?'Saving your registration…':'Join free'}</button>
+ <p className="text-xs">Registration is not a guarantee of approval, assignments or bookings. Already registered? <a className="underline" href="/talent/home">Open your Talent Passport</a>.</p>
+ </form>}
+ </section></main>
 }
