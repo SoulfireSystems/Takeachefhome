@@ -17,6 +17,6 @@ export async function verifiedNativeAccount(){
   });
   const {data,error}=await client.auth.getUser();
   const u=data?.user;if(error||!u?.id||!u.email||!u.email_confirmed_at)return null;
-  return {id:u.id,email:u.email.trim().toLowerCase()};
+  return {id:u.id,email:u.email.trim().toLowerCase(),isMasterAdmin:u.app_metadata?.role==='owner'||u.app_metadata?.role==='super_admin'};
  }catch{return null;}
 }
