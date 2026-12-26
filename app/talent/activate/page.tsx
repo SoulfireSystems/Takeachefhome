@@ -1,0 +1,23 @@
+import SiteBrand from '@/components/site-brand';
+import {getSupabaseAdmin} from '@/lib/supabase-server';
+import {verifiedNativeAccount} from '@/lib/native-account';
+import {readTalentCookieProfileId} from '@/lib/talent-session';
+import ActivateForm from './activate-form';
+export const dynamic='force-dynamic';
+export const metadata={title:'Finish your Talent account | TakeaChefHome',robots:{index:false,follow:false}};
+export default async function ActivateTalent(){
+ const account=await verifiedNativeAccount(),id=await readTalentCookieProfileId();
+ let profile:{talent_id:string;email:string;first_name:string;last_name:string;account_id:string|null}|null=null;
+ try{
+  if(account){const {data}=await getSupabaseAdmin().from('talent_profiles').select('talent_id,email,first_name,last_name,account_id').eq('account_id',account.id).maybeSingle();profile=data;}
+  if(!profile&&id){const {data}=await getSupabaseAdmin().from('talent_profiles').select('talent_id,email,first_name,last_name,account_id').eq('id',id).maybeSingle();profile=data;}
+  if(profile?.account_id&&profile.account_id!==account?.id)profile=null;
+  if(account&&profile&&profile.email.trim().toLowerCase()!==account.email)profile=null;
+ }catch{}
+ return <main className="min-h-screen bg-[#f4eedf] text-[#112443]"><header className="border-b border-[#d4a64f] bg-white"><div className="mx-auto max-w-3xl px-4 py-4"><SiteBrand talent/></div></header>
+ <section className="mx-auto max-w-lg px-4 py-10">
+ <h1 className="font-serif text-4xl font-bold">Finish your Talent account</h1>
+ {profile?<><p className="mt-3">Your Talent Passport is saved. <strong>{profile.talent_id}</strong></p><p className="mt-2">Create or sign in to your free TakeaChefHome account to keep your Passport accessible from any device.</p><ActivateForm email={profile.email} name={[profile.first_name,profile.last_name].join(' ')} verified={!!account} alreadyLinked={!!profile.account_id}/></>:<><p className="mt-4 leading-7">If you already connected your Passport, sign in and open your Talent Home. If you registered but have not connected it, return to this page using your original registration browser. Do not register again. If you cannot access that browser, contact marketplace support for ownership verification.</p><a href="/sign-in?return_to=%2Ftalent%2Factivate" className="mt-5 inline-block rounded bg-[#135dff] px-5 py-3 font-bold text-white">Sign in</a></>}
+ <p className="mt-5 text-sm"><a className="font-bold underline" href="/talent/home">Open my Talent Home</a> · <a className="underline" href="/rules">Contact support / account request</a></p>
+ </section></main>;
+}

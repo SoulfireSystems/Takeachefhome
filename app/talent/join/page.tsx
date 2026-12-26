@@ -36,7 +36,7 @@ export default function JoinTalent(){
  <p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">The Culinary Exchange</p>
  <h1 className="mt-3 font-serif text-4xl font-bold sm:text-5xl">Join the Talent Network</h1>
  <p className="mt-3 leading-7">Create your free profile. No signup fee, no subscription and no fee to submit a quote. Tell us who you are and where you work.</p>
- {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p><p className="mt-2">Your profile is awaiting review. You can open your private Talent Home now.</p><a href="/talent/home" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Open my Talent Home</a></div>:
+ {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p><p className="mt-2">Your profile is saved, but your account setup is not complete. Set your password and connect your Passport so you can access it from any device.</p><a href="/talent/activate" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Set my password and finish registration</a></div>:
  <form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border border-[#173889] bg-[#fffcf5] p-5 sm:p-7">
  <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
  <label className="block">How do you work?<select name="account_type" required className={field}><option value="">Choose</option><option>Solo professional</option><option>Business / team</option></select></label>
@@ -51,7 +51,7 @@ export default function JoinTalent(){
  <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-1"/> <span>I agree to be contacted about my registration and relevant marketplace opportunities. I have read the <a className="underline" href="/privacy" target="_blank" rel="noreferrer">privacy policy</a> and <a className="underline" href="/rules" target="_blank" rel="noreferrer">marketplace rules</a>.</span></label>
  {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
  <button type="submit" disabled={busy} className="w-full rounded-lg bg-[#135dff] px-5 py-4 font-bold text-white disabled:opacity-60">{busy?'Saving your registration…':'Join free'}</button>
- <p className="text-xs">Registration is not a guarantee of approval, assignments or bookings. Already registered? <a className="underline" href="/talent/home">Open your Talent Passport</a>.</p>
+ <p className="text-xs">Registration is not a guarantee of approval, assignments or bookings. Already registered? <a className="underline" href="/talent/activate">Finish account setup</a> or <a className="underline" href="/talent/home">open your Talent Passport</a>.</p>
  </form>}
  </section></main>
 }
