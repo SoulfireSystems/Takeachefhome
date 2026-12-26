@@ -41,6 +41,9 @@ export async function POST(req: NextRequest) {
     const application_status = profile_completion >= 70 ? 'READY FOR REVIEW' : 'PROFILE INCOMPLETE';
 
     const supabase = getSupabaseAdmin();
+    const {data:existing,error:lookupError}=await supabase.from('talent_profiles').select('id').eq('email',email).limit(1);
+    if(lookupError) return NextResponse.json({error:'We could not save your profile right now. Please try again.'},{status:503});
+    if(existing?.length) return NextResponse.json({error:'This registration could not be created. If you already have a Talent Passport, open My Talent Home or contact support.'},{status:409});
     const { data, error } = await supabase.from('talent_profiles').insert({
       first_name, last_name,
       professional_name: clean(body.professional_name, 140) || null,
