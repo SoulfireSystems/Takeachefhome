@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 
+import { verifiedNativeAccount } from '@/lib/native-account';
+export const dynamic='force-dynamic';
 export async function GET(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || '';
-  if (!process.env.TALENT_ADMIN_KEY || token !== process.env.TALENT_ADMIN_KEY) {
+  const account=await verifiedNativeAccount();
+  if (!account?.isMasterAdmin && (!process.env.TALENT_ADMIN_KEY || token !== process.env.TALENT_ADMIN_KEY)) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
@@ -15,7 +18,7 @@ export async function GET(req: NextRequest) {
   const status = (searchParams.get('status') || '').trim();
 
   const supabase = getSupabaseAdmin();
-  let query = supabase.from('talent_profiles').select('talent_id,first_name,last_name,professional_name,email,phone,preferred_contact,primary_role,secondary_roles,talent_categories,city,state,zip,travel_radius,overnight_travel,years_experience,work_background,bio,skills,cuisine_specialties,opportunity_types,availability,available_now,earliest_start,compensation_type,compensation_min,compensation_max,transportation,certifications,verification_status,application_status,profile_completion,source,referral_source,hear_about,created_at').order('created_at', { ascending: false }).limit(500);
+  let query = supabase.from('talent_profiles').select('account_id,talent_id,first_name,last_name,professional_name,email,phone,preferred_contact,primary_role,secondary_roles,talent_categories,city,state,zip,travel_radius,overnight_travel,years_experience,work_background,bio,skills,cuisine_specialties,opportunity_types,availability,available_now,earliest_start,compensation_type,compensation_min,compensation_max,transportation,certifications,verification_status,application_status,profile_completion,source,referral_source,hear_about,created_at').order('created_at', { ascending: false }).limit(500);
   if (city) query = query.ilike('city', `%${city}%`);
   if (role) query = query.or(`primary_role.ilike.%${role}%,secondary_roles.cs.{${role}}`);
   if (opportunity) query = query.contains('opportunity_types', [opportunity]);
@@ -24,5 +27,5 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: 'Unable to load talent.' }, { status: 500 });
-  return NextResponse.json({ talent: data || [] });
+  return NextResponse.json({ talent: (data || []).map(({account_id,...record})=>({...record,account_connected:!!account_id})) },{headers:{'Cache-Control':'private, no-store'}});
 }

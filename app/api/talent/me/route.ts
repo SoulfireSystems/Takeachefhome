@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 import { getTalentProfileId, TALENT_COOKIE, talentCookieOptions } from '@/lib/talent-session';
 
-const fields = 'account_id,talent_id,first_name,last_name,professional_name,email,phone,preferred_contact,primary_role,secondary_roles,talent_categories,city,state,zip,travel_radius,overnight_travel,years_experience,work_background,bio,skills,cuisine_specialties,opportunity_types,availability,available_now,earliest_start,compensation_type,compensation_min,compensation_max,transportation,certifications,application_status,verification_status,profile_completion,resume_url,headshot_url,portfolio_urls,created_at';
+import {verifiedNativeAccount} from '@/lib/native-account';
+import {membershipStatus} from '@/lib/talent-approval';
+const fields = 'account_id,communications_consent,talent_id,first_name,last_name,professional_name,email,phone,preferred_contact,primary_role,secondary_roles,talent_categories,city,state,zip,travel_radius,overnight_travel,years_experience,work_background,bio,skills,cuisine_specialties,opportunity_types,availability,available_now,earliest_start,compensation_type,compensation_min,compensation_max,transportation,certifications,application_status,verification_status,profile_completion,resume_url,headshot_url,portfolio_urls,created_at';
 
 export async function GET() {
   const id=await getTalentProfileId();
@@ -31,7 +33,17 @@ export async function PATCH(req:NextRequest) {
   if(typeof body.state==='string' && /^[A-Z]{2}$/i.test(body.state)) update.state=body.state.toUpperCase();
   if(!Object.keys(update).length)return NextResponse.json({error:'No editable changes supplied'},{status:400});
   if('city' in update && !update.city || 'zip' in update && !update.zip) return NextResponse.json({error:'City and ZIP cannot be empty'},{status:400});
-  const {data,error}=await getSupabaseAdmin().from('talent_profiles').update(update).eq('id',id).select(fields).single();
+  const db=getSupabaseAdmin();
+  const owner=await verifiedNativeAccount();
+  const {data:before,error:lookupError}=await db.from('talent_profiles').select(fields).eq('id',id).single();
+  if(lookupError||!before)return NextResponse.json({error:'Unable to load changes'},{status:503});
+  if(owner&&before.account_id===owner.id&&before.email.trim().toLowerCase()===owner.email){
+    const duplicate=await db.from('talent_profiles').select('id').eq('email',before.email).neq('id',id).limit(1);
+    if(duplicate.error)return NextResponse.json({error:'Unable to check membership'},{status:503});
+    update.application_status=membershipStatus({...before,...update},true,!!duplicate.data?.length);
+  }
+  const write=db.from('talent_profiles').update(update).eq('id',id).eq('application_status',before.application_status);
+  const {data,error}=await (before.account_id?write.eq('account_id',before.account_id):write.is('account_id',null)).select(fields).single();
   if(error){console.error('Talent profile update failed',error);return NextResponse.json({error:'Unable to save changes'},{status:500})}
   const {account_id,...profile}=data;
   return NextResponse.json({profile:{...profile,account_connected:!!account_id}});
