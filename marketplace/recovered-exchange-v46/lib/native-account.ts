@@ -23,6 +23,6 @@ export async function verifiedAccountUser(){
   if(error||!u?.id||!u.email||!u.email_confirmed_at)return null;
   const name=typeof u.user_metadata?.full_name==='string'?u.user_metadata.full_name.slice(0,120):u.email;
   // Editable metadata is presentation only. Account ID and verified email come from Auth.
-  return {userId:'account:'+u.id,email:u.email,displayName:name,fullName:name};
+  return {userId:'account:'+u.id,email:u.email,displayName:name,fullName:name,isTalentOwner:u.app_metadata?.role==='owner'};
  }catch{return null;}
 }

@@ -12,7 +12,7 @@ export async function accountProfile(db:any,user:any){
  await db.prepare('INSERT OR IGNORE INTO site_accounts VALUES (?,?,?,?,?,?)').bind(user.userId,user.email,user.fullName||user.displayName||user.email,'{}',stamp,stamp).run();
  const row=await db.prepare('SELECT * FROM site_accounts WHERE id=?').bind(user.userId).first();
  if(row.email!==user.email)await db.prepare('UPDATE site_accounts SET email=?,updated=? WHERE id=?').bind(user.email,stamp,user.userId).run();
- return {id:user.userId,email:user.email,name:row.name,settings:JSON.parse(row.settings||'{}'),isAdmin:isSiteAdmin(user),created:row.created};
+ return {id:user.userId,email:user.email,name:row.name,settings:JSON.parse(row.settings||'{}'),isAdmin:isSiteAdmin(user),isTalentOwner:user.isTalentOwner===true,created:row.created};
 }
 
 export async function requestAccount(db:any,id:string){return db.prepare('SELECT user_id FROM lead_accounts WHERE lead_id=?').bind(id).first();}

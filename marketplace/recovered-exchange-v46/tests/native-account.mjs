@@ -45,6 +45,21 @@ assert.equal(await native.verifiedAccountUser(),null,'A session object alone can
 await assert.rejects(()=>guard.requireAccountUser('/account?section=messages'),e=>e.redirect==='/sign-in?return_to=%2Faccount%3Fsection%3Dmessages');
 verified={id:'native-fixture',email:'confirmed@test.invalid',email_confirmed_at:'2030',user_metadata:{full_name:'Test Person',isAdmin:true,userId:'someone-else'}};
 const user=await native.verifiedAccountUser();assert.equal(user.userId,'account:native-fixture');assert.equal(user.email,verified.email);assert.equal(user.isAdmin,undefined);
+assert.equal(user.isTalentOwner,false);
+verified.user_metadata.role='owner';verified.user_metadata.isTalentOwner=true;
+assert.equal((await native.verifiedAccountUser()).isTalentOwner,false,'Editable profile data must not grant Talent access');
+verified.app_metadata={role:'owner'};
+const owner=await native.verifiedAccountUser();assert.equal(owner.isTalentOwner,true);
+assert.equal((await load('lib/site-account.ts').accountProfile(DB,owner)).isTalentOwner,true);
+verified.app_metadata={role:'member'};
+assert.equal((await native.verifiedAccountUser()).isTalentOwner,false);
+assert.equal((await load('lib/site-account.ts').accountProfile(DB,await native.verifiedAccountUser())).isTalentOwner,false);
+const hubCode=readFileSync('app/account-hub.tsx','utf8'),panelCode=readFileSync('app/talent-admin-panel.tsx','utf8');
+assert.ok(hubCode.includes("user.isTalentOwner===true?<TalentAdminPanel/>"));
+assert.ok(hubCode.includes("user?.isTalentOwner?[['talent-admin','Talent Admin',User]]"));
+assert.ok(panelCode.includes("accountFetch('/api/talent/admin'"));
+assert.ok(!panelCode.includes('Authorization'));
+
 verified.email_confirmed_at=null;assert.equal(await native.verifiedAccountUser(),null);verified.email_confirmed_at='2030';
 lastClientOptions.cookies.setAll([{name:'sb-fixture',value:'opaque',options:{httpOnly:false,secure:false,sameSite:'none'}}]);assert.equal(jar.get('sb-fixture').options.httpOnly,true);assert.equal(jar.get('sb-fixture').options.secure,true);assert.equal(jar.get('sb-fixture').options.sameSite,'lax');
 calls=[];assert.equal((await post({action:'login',email:verified.email,password},{origin:'https://evil.invalid'})).status,403);assert.equal(calls.length,0);
