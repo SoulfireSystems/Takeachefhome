@@ -1,5 +1,6 @@
 'use client';
 
+import TalentPhotoGallery from '@/components/talent-photo-gallery';
 import SiteBrand from '@/components/site-brand';
 import { AVAILABILITY_CHOICES } from '@/lib/talent-data';
 import { useEffect, useState } from 'react';
@@ -35,6 +36,7 @@ export default function TalentHome(){
     <section className="bg-[#101D31] text-white"><div className="mx-auto max-w-6xl px-5 py-14"><p className="text-xs font-black uppercase tracking-[.2em] text-[#A5C6FF]">My Talent Home</p><h1 className="mt-4 text-4xl font-black tracking-tight sm:text-6xl">Welcome back, {profile.first_name}.</h1><p className="mt-4 max-w-2xl text-base leading-8 text-slate-200">Your Talent Passport lives here. Keep your availability and contact details current so we know how to reach you when an opportunity fits.</p></div></section>
     <section className="mx-auto max-w-6xl px-5 pt-9"><div className="mb-5 rounded-3xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-black">{profile.account_connected?"Your account is connected.":"Finish your account setup."}</h2><p className="mt-2 text-sm leading-7">{profile.account_connected?"Your verified account can open this Passport on another device.":"Set your password and connect this saved Passport so you can return from another device."}</p><div className="mt-4 flex flex-wrap gap-5 font-bold text-[#135DFF]">{!profile.account_connected&&<a href="/talent/activate">Set my password / connect Passport →</a>}<a href="/account?section=profiles">My Account →</a></div></div><a href="/talent/board" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#BFD7FF] bg-[#EAF2FF] p-6 text-[#112C4E] shadow-sm"><div><p className="text-xs font-black uppercase tracking-[.16em] text-[#135DFF]">Your next move</p><h2 className="mt-2 text-2xl font-black">Explore the Opportunity Board</h2><p className="mt-2 max-w-xl text-sm leading-7">Browse verified openings, save the ones that fit, and express interest with your existing Talent Passport. No unsolicited messages.</p></div><span className="rounded-full bg-[#135DFF] px-6 py-3 text-sm font-black text-white">OPEN THE BOARD →</span></a></section>
     <section className="mx-auto max-w-6xl px-5 py-10">
+      <TalentPhotoGallery connected={!!profile.account_connected}/>
       {notice&&<p role="status" className="mb-5 rounded-2xl border border-[#BFD7FF] bg-[#EAF2FF] px-5 py-4 text-sm font-semibold">{notice}</p>}
       <div className="grid gap-5 lg:grid-cols-[1.3fr_.7fr]">
         <article className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">

@@ -3,10 +3,10 @@ import {accountFetch} from '../lib/account-fetch';
 import {useCallback,useEffect,useState} from 'react';
 import {RefreshCw,Search} from 'lucide-react';
 
-type Talent={talent_id:string;first_name:string;last_name:string;professional_name?:string|null;email:string;phone:string;primary_role:string;secondary_roles?:string[];city:string;state:string;opportunity_types?:string[];available_now:boolean;application_status:string;profile_completion:number;account_connected:boolean;verification_status:string;created_at:string};
+type Talent={talent_id:string;first_name:string;last_name:string;professional_name?:string|null;email:string;phone:string;primary_role:string;secondary_roles?:string[];city:string;state:string;opportunity_types?:string[];available_now:boolean;application_status:string;profile_completion:number;account_connected:boolean;verification_status:string;created_at:string;has_portrait?:boolean;brand_portrait?:string|null;portfolio_count?:number};
 
 export default function TalentAdminPanel(){
- const [records,setRecords]=useState<Talent[]>([]),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[search,setSearch]=useState(''),[status,setStatus]=useState(''),[available,setAvailable]=useState(false);
+ const [records,setRecords]=useState<Talent[]>([]),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[search,setSearch]=useState(''),[status,setStatus]=useState(''),[available,setAvailable]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
  const load=useCallback(async()=>{setBusy(true);setError('');try{
   const response=await accountFetch('/api/talent/admin',{cache:'no-store',credentials:'same-origin'});
   if(!response.ok)throw Error(response.status===401||response.status===403?'Your owner session could not be verified. Sign out and sign in again with your master account.':'Talent records are temporarily unavailable. Try refreshing.');
@@ -26,11 +26,11 @@ export default function TalentAdminPanel(){
    <label className="lc-field" style={{display:'flex',flexDirection:'row',alignItems:'center',gap:8}}><input style={{width:'auto'}} type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available now only</label>
    <p className="lc-fine">{filtered.length} of {records.length} records · latest 500 maximum. Membership is separate from credential verification and public listing approval.</p>
    {filtered.length===0?<div className="lc-panel"><h3>No matching Talent records</h3></div>:<div className="ah-profile-grid">{filtered.map(t=><article className="lc-panel" key={t.talent_id}>
-    <span className="ah-status">{t.application_status}</span><h3>{t.professional_name||[t.first_name,t.last_name].join(' ')}</h3>
+    {t.has_portrait&&<img loading="lazy" src={t.brand_portrait||'/api/talent/media?kind=headshot&talentId='+encodeURIComponent(t.talent_id)} alt="Professional portrait" style={{width:80,height:100,objectFit:'cover',borderRadius:8,marginBottom:10}}/>}<span className="ah-status">{t.application_status}</span><h3>{t.professional_name||[t.first_name,t.last_name].join(' ')}</h3>
     <p>{[t.primary_role,...(t.secondary_roles||[])].filter(Boolean).join(' · ')}<br/>{[t.city,t.state].filter(Boolean).join(', ')}</p>
     <p className="lc-fine">{t.talent_id} · {t.profile_completion}% complete · {t.account_connected?'Account connected':'Awaiting account activation'}</p>
     <p>{t.email}<br/>{t.phone}</p><p className="lc-fine">Credentials: {t.verification_status||'Not verified'}{t.available_now?' · Available now':''}<br/>Registered {new Date(t.created_at).toLocaleDateString()}</p>
-    {!!t.opportunity_types?.length&&<p className="lc-fine">{t.opportunity_types.join(' · ')}</p>}
+    {!!t.opportunity_types?.length&&<p className="lc-fine">{t.opportunity_types.join(' · ')}</p>}<p className="lc-fine">{t.portfolio_count||0} work / portfolio photos</p>{!!t.portfolio_count&&<><button className="lc-secondary" onClick={()=>setExpanded(expanded===t.talent_id?null:t.talent_id)}>{expanded===t.talent_id?'Hide portfolio':'View portfolio'}</button>{expanded===t.talent_id&&<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginTop:12}}>{Array.from({length:t.portfolio_count},(_,i)=><a key={i} href={'/api/talent/media?kind=portfolio&index='+i+'&talentId='+encodeURIComponent(t.talent_id)} target="_blank" rel="noreferrer"><img loading="lazy" src={'/api/talent/media?kind=portfolio&index='+i+'&talentId='+encodeURIComponent(t.talent_id)} alt={'Work photo '+(i+1)} style={{width:'100%',aspectRatio:'1',objectFit:'cover',borderRadius:8}}/></a>)}</div>}</>}
    </article>)}</div>}
   </>}
  </section>;

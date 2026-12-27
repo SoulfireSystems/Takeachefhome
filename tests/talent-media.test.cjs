@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {imageType,ownedPhoto,galleryPhotos}=require('../lib/talent-media.ts');
+test('image signatures reject HTML and arbitrary bytes',()=>{assert.equal(imageType(new Uint8Array(20)),null);assert.equal(imageType(Uint8Array.from([255,216,255,0,0,0,0,0,0,0,0,0])),'image/jpeg');assert.equal(imageType(Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,0])),'image/png')});
+test('gallery paths are isolated to the Passport and image kind',()=>{const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',photo=id+'/portfolio/'+id+'.jpg';assert.equal(ownedPhoto(photo,id,'portfolio'),true);assert.equal(ownedPhoto(photo,id,'headshot'),false);assert.equal(ownedPhoto(photo,'another','portfolio'),false);assert.deepEqual(galleryPhotos([photo,'cert:'+photo,id+'/portfolio/../secret.jpg'],id),[photo])});
