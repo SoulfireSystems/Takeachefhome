@@ -47,13 +47,13 @@ export async function getTalentProfileId():Promise<string|null>{
  try{
   const account=await verifiedNativeAccount(),db=getSupabaseAdmin();
   if(account){
-   const {data,error}=await db.from('talent_profiles').select('id').eq('account_id',account.id).maybeSingle();
+   const {data,error}=await db.from('talent_profiles').select('id,application_status').eq('account_id',account.id).maybeSingle();
    if(error)return null;
-   if(data?.id)return data.id;
+   if(data?.id)return data.application_status==='REMOVED'?null:data.id;
   }
   const id=await readTalentCookieProfileId();if(!id)return null;
-  const {data,error}=await db.from('talent_profiles').select('id,email,account_id').eq('id',id).maybeSingle();
-  if(error||!data||data.account_id)return null;
+  const {data,error}=await db.from('talent_profiles').select('id,email,account_id,application_status').eq('id',id).maybeSingle();
+  if(error||!data||data.account_id||data.application_status==='REMOVED')return null;
   if(account&&String(data.email).trim().toLowerCase()!==account.email)return null;
   return data.id;
  }catch{return null;}
