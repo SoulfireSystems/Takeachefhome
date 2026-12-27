@@ -17,6 +17,7 @@ export async function POST(req:NextRequest){
   if(lookupError)return out({error:'Unable to open your Passport. Try again.'},503);
   const id=await readTalentCookieProfileId();
   if(linked?.id){
+   if(linked.application_status==='REMOVED')return out({error:'This Passport is unavailable. Contact support for assistance.'},403);
    if(id&&id!==linked.id)return out({error:'This account already owns a different Passport. Contact support rather than creating another.'},409);
    const duplicate=await db.from('talent_profiles').select('id').eq('email',linked.email).neq('id',linked.id).limit(1);
    if(duplicate.error)return out({error:'Unable to check your registration. Try again.'},503);
@@ -29,7 +30,7 @@ export async function POST(req:NextRequest){
   }
   if(!id)return out({error:'Open this page in the browser where your Passport was registered, or contact support to verify ownership.'},409);
   const {data:profile,error}=await db.from('talent_profiles').select(APPROVAL_FIELDS).eq('id',id).maybeSingle();
-  if(error||!profile||profile.account_id||String(profile.email).trim().toLowerCase()!==owner.email)return out({error:'The verified account email does not match this saved Passport, or the Passport is already connected. Contact support.'},409);
+  if(error||!profile||profile.application_status==='REMOVED'||profile.account_id||String(profile.email).trim().toLowerCase()!==owner.email)return out({error:'The verified account email does not match this saved Passport, or the Passport is already connected. Contact support.'},409);
   // Never link on email alone: require the signed registration session, verified
   // Supabase account and explicit same-origin activation. Conditional write
   // prevents replacing another owner's link during a concurrent activation.
