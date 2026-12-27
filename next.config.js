@@ -8,6 +8,7 @@ const assetRoutes=['/_marketplace/:path*'];
 const nextConfig = {
   experimental: {serverActions:{allowedOrigins:["*"]}},
   async rewrites(){return {beforeFiles:[
+    {source:'/account',has:[{type:'query',key:'section',value:'talent-admin'}],destination:'/talent/admin'},
     ...[...pageRoutes,...apiRoutes,...assetRoutes].map(source=>({source,destination:MARKETPLACE_ORIGIN+(source==='/'?'/':source)})),
     {source:'/talent',has:[{type:'query',key:'view'}],destination:MARKETPLACE_ORIGIN+'/talent'},
     {source:'/private-chef',destination:MARKETPLACE_ORIGIN+'/private-chefs'},
