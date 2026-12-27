@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 import { TALENT_COOKIE, newTalentSession, talentCookieOptions } from '@/lib/talent-session';
 
+import { verifyTalentTurnstile } from '@/lib/talent-turnstile';
+
 const allowedStatuses = new Set(['NEW','PROFILE INCOMPLETE','READY FOR REVIEW','REVIEWING','APPROVED','ACTIVE','AVAILABLE NOW','MATCHED','BOOKED','INACTIVE','PAUSED','REJECTED']);
 const clean = (v: unknown, max = 500) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const strings = (v: unknown, maxItems = 30) => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean).slice(0,maxItems) : [];
@@ -26,6 +28,21 @@ export async function POST(req: NextRequest) {
 
     if (!first_name || !last_name || !email.includes('@') || !phone || !city || state.length !== 2 || !zip || !roles.length || !categories.length || !opportunity_types.length || !availability.length || !body.communications_consent) {
       return NextResponse.json({ error: 'Please complete all required fields before joining the network.' }, { status: 400 });
+    }
+
+    const allowedHosts = ['takeachefhome.com', 'www.takeachefhome.com'];
+    if (process.env.VERCEL_ENV !== 'production') {
+      for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, 'localhost']) {
+        if (host) allowedHosts.push(host.toLowerCase());
+      }
+    }
+    const verification = await verifyTalentTurnstile(body.turnstileToken, process.env.TURNSTILE_SECRET_KEY, allowedHosts);
+    if (verification !== 'verified') {
+      return NextResponse.json({
+        error: verification === 'unavailable'
+          ? 'Registration security is temporarily unavailable. Please try again shortly.'
+          : 'Please complete a new security check and try again.'
+      }, { status: verification === 'unavailable' ? 503 : 403 });
     }
 
     const work_background = strings(body.work_background);
