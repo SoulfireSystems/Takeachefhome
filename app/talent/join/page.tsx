@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useState } from 'react';
+import TalentTurnstile from '@/components/talent-turnstile';
 import SiteBrand from '@/components/site-brand';
 import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
 
@@ -11,24 +12,27 @@ export default function JoinTalent(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [saved,setSaved]=useState('');
+ const [turnstileToken,setTurnstileToken]=useState('');
+ const [securityReset,setSecurityReset]=useState(0);
  const roleChoices=Array.from(new Set(TALENT_CATEGORIES.filter(c=>categories.includes(c.id)).flatMap(c=>[...c.roles])));
  const toggleCategory=(id:string)=>{const next=categories.includes(id)?categories.filter(c=>c!==id):[...categories,id];setCategories(next);const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>next.includes(c.id)).flatMap(c=>[...c.roles]));setRoles(prev=>prev.filter(r=>allowed.has(r)));};
  const toggle=(values:string[],value:string)=>values.includes(value)?values.filter(v=>v!==value):[...values,value];
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;setError('');
   if(!categories.length||!roles.length||!availability.length){setError('Select at least one category, role and availability option.');return;}
+  if(!turnstileToken){setError('Complete the security check first.');return;}
   setBusy(true);
   const f=new FormData(e.currentTarget), v=(k:string)=>String(f.get(k)||'').trim();
   try{
    const res=await fetch('/api/talent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    first_name:v('first_name'),last_name:v('last_name'),professional_name:v('professional_name'),email:v('email'),phone:v('phone'),
+    turnstileToken,first_name:v('first_name'),last_name:v('last_name'),professional_name:v('professional_name'),email:v('email'),phone:v('phone'),
     account_type:v('account_type'),talent_categories:categories,roles,city:v('city'),state:v('state'),zip:v('zip'),
     opportunity_types:f.getAll('opportunity_types'),availability,communications_consent:f.get('consent')==='on',
     preferred_contact:'Email',bio:v('bio'),source:'marketplace-free-join'
    })});
    const data=await res.json();if(!res.ok||!data.talent_id)throw Error(data.error||'We could not save your registration. Please try again.');
    setSaved(data.talent_id);
-  }catch(e){setError(e instanceof Error?e.message:'Registration could not be saved. Please try again.');}finally{setBusy(false)}
+  }catch(e){setError(e instanceof Error?e.message:'Registration could not be saved. Please try again.');}finally{setTurnstileToken('');setSecurityReset(v=>v+1);setBusy(false)}
  }
  return <main className="min-h-screen bg-[#f4eedf] text-[#112443]">
  <header className="border-b border-[#d4a64f] bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4"><SiteBrand talent/><a href="/talent/home" className="text-sm font-bold">My Talent Passport</a></div></header>
@@ -50,7 +54,8 @@ export default function JoinTalent(){
  <label className="block">A little about your work (optional)<textarea name="bio" rows={3} maxLength={1200} className={field}/></label>
  <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-1"/> <span>I agree to be contacted about my registration and relevant marketplace opportunities. I have read the <a className="underline" href="/privacy" target="_blank" rel="noreferrer">privacy policy</a> and <a className="underline" href="/rules" target="_blank" rel="noreferrer">marketplace rules</a>.</span></label>
  {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
- <button type="submit" disabled={busy} className="w-full rounded-lg bg-[#135dff] px-5 py-4 font-bold text-white disabled:opacity-60">{busy?'Saving your registration…':'Join free'}</button>
+ <TalentTurnstile onToken={setTurnstileToken} resetVersion={securityReset}/>
+ <button type="submit" disabled={busy||!turnstileToken} className="w-full rounded-lg bg-[#135dff] px-5 py-4 font-bold text-white disabled:opacity-60">{busy?'Saving your registration…':'Join free'}</button>
  <p className="text-xs">Registration is not a guarantee of approval, assignments or bookings. Already registered? <a className="underline" href="/talent/activate">Finish account setup</a> or <a className="underline" href="/talent/home">open your Talent Passport</a>.</p>
  </form>}
  </section></main>
