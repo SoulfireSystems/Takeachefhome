@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from './supabase-server';
 
 export const services: Record<string,string> = {
  'private-chef':'Private Chef', catering:'Catering', 'meal-prep':'Meal Prep',
- 'food-truck':'Food Truck', experience:'Experiences', class:'Cooking Classes'
+ 'food-truck':'Food Truck', experience:'Experiences', class:'Cooking Classes', 'event-staffing':'Hospitality & Event Services', 'culinary-business':'Culinary & Business Support', 'prep-production':'Prep & Production'
 };
 export type PublicProvider = {
  id:string; card_number:number|null; card_name:string|null; display_name:string;

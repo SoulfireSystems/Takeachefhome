@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
-import {idOk,requestFields,quoteBody} from '@/lib/chef-request-workspace';
+import {idOk,marketplaceRequestFields,quoteBody} from '@/lib/chef-request-workspace';
 export const dynamic='force-dynamic';
 const out=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
 const db=()=>getSupabaseAdmin();
@@ -11,7 +11,7 @@ export async function GET(){
  try{
   const supabase=db();
   const [requests,provider,talent]=await Promise.all([
-   supabase.from('chef_connection_requests').select('id,subject,details,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+   supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
    supabase.from('provider_profiles').select('id,display_name,card_name').eq('account_id',user.id).eq('status','active').eq('owner_paused',false).limit(30),
    supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle()
   ]);
@@ -22,10 +22,10 @@ export async function GET(){
    providerIds.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('provider_id',providerIds).limit(100):Promise.resolve({data:[],error:null})
   ]);
   if(clientMembers.error||providerMembers.error)return out({error:'Unable to load connections.'},503);
-  const customerRows=clientMembers.data||[],chefRows=providerMembers.data||[];
-  const reqIds=Array.from(new Set(chefRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...chefRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
+  const customerRows=clientMembers.data||[],providerRows=providerMembers.data||[];
+  const reqIds=Array.from(new Set(providerRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...providerRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
   const [received,conversations,messages,names]=await Promise.all([
-   reqIds.length?supabase.from('chef_connection_requests').select('id,subject,details,status,created_at').in('id',reqIds):Promise.resolve({data:[],error:null}),
+   reqIds.length?supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at').in('id',reqIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_conversations').select('id,customer_blocked,provider_blocked').in('id',convIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',convIds).order('created_at',{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
    publicIds.length?supabase.from('provider_profiles').select('id,card_name,display_name').in('id',publicIds):Promise.resolve({data:[],error:null})
@@ -33,7 +33,7 @@ export async function GET(){
   if(received.error||conversations.error||messages.error||names.error)return out({error:'Unable to load conversations.'},503);
   const redact=(conversation:string)=>(messages.data||[]).filter(m=>m.conversation_id===conversation).reverse().map(({sender_id,...m})=>({...m,mine:sender_id===user.id}));
   const blocked=(id:string)=>(conversations.data||[]).some(c=>c.id===id&&(c.customer_blocked||c.provider_blocked));
-  return out({requests:owned.map(r=>({...r,connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:chefRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:false});
+  return out({requests:owned.map(r=>({...r,connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:false});
  }catch{return out({error:'Workspace temporarily unavailable.'},503);}
 }
 
@@ -44,11 +44,11 @@ export async function POST(req:NextRequest){
  const supabase=db();
  try{
   if(body.action==='save-request'){
-   const fields=requestFields(body);if(!fields)return out({error:'Enter a short title and at least 10 characters of request details.'},400);
+   const fields=marketplaceRequestFields(body);if(!fields)return out({error:'Choose a service category and enter a short title and at least 10 characters of request details.'},400);
    const recent=await supabase.from('chef_connection_requests').select('id',{count:'exact',head:true}).eq('customer_id',user.id).gte('created_at',new Date(Date.now()-86400000).toISOString());
    if(recent.error)return out({error:'Unable to save request.'},503);
    if((recent.count||0)>=10)return out({error:'Daily request limit reached. Try again tomorrow.'},429);
-   const saved=await supabase.from('chef_connection_requests').insert({...fields,customer_id:user.id}).select('id,subject,details,status,created_at').single();
+   const saved=await supabase.from('chef_connection_requests').insert({...fields,customer_id:user.id}).select('id,category,subject,details,status,created_at').single();
    if(saved.error)return out({error:'Unable to save request.'},503);
    return out({ok:true,request:saved.data},201);
   }
