@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
+// @ts-ignore Node 24 strip-types runs this explicit .ts import; Next.js does not bundle this test.
 import {checkoutUrl,connectionLinkPayload,paymentEvidence,validSquareSignature,squareRequest,verifyMerchant,type SquareConfig} from '../../lib/square-connection-core.ts';
 const config:SquareConfig={mode:'production',token:'fixture-only',merchant:'merchant1',location:'location1'};
 const row={id:'11111111-1111-4111-8111-111111111111',square_order_id:'order1',square_location_id:config.location,square_merchant_id:config.merchant};
