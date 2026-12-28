@@ -17,6 +17,7 @@ const nextConfig = {
   ],afterFiles:[],fallback:[]};},
   async redirects(){return [
     {source:'/exchange',destination:'/',permanent:false},
+    {source:'/chef-requests',destination:'/marketplace-requests',permanent:false},
     {source:'/admin/payments',destination:'/account?section=connections',permanent:false},
     ...['/start','/request','/post-a-lead','/exchange/start','/exchange/start/index.html'].map(source=>({source,destination:'/paid-request',permanent:false})),
     {source:'/exchange/:slug(private-chefs|catering|meal-prep|food-trucks|experiences|classes|jobs|prep-your-shift|kitchens|shop|find-crew|list-services)',destination:'/exchange/:slug/index.html',permanent:false}
