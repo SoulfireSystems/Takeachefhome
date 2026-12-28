@@ -49,3 +49,28 @@ BEGIN
 END;
 $function$
 ;
+
+-- One server-only read of exact verified credits and available matching public cards.
+CREATE OR REPLACE FUNCTION public.marketplace_connection_options(p_customer uuid)
+RETURNS TABLE(request_id uuid, remaining integer, candidates jsonb)
+LANGUAGE sql STABLE SET search_path TO ''
+AS $fn$
+ SELECT r.id, 
+  (SELECT count(*)::integer FROM public.chef_connection_purchases p CROSS JOIN generate_series(1,4) s(n)
+    WHERE p.request_id=r.id AND p.request_category=r.category AND p.status='paid'
+    AND NOT EXISTS (SELECT 1 FROM public.chef_connection_members m WHERE m.purchase_id=p.id AND m.slot=s.n)),
+  coalesce((SELECT jsonb_agg(to_jsonb(a)) FROM (
+    SELECT p.id, coalesce(nullif(p.card_name,''),p.display_name) AS name,p.city,p.state
+    FROM public.provider_profiles p
+    WHERE r.status='open' AND p.status='active' AND NOT coalesce(p.owner_paused,false)
+      AND p.account_id IS NOT NULL AND p.account_id<>p_customer
+      AND (r.category=ANY(p.services) OR (r.category='private-chef' AND p.professional_type='chef'))
+      AND NOT EXISTS (SELECT 1 FROM public.talent_profiles t WHERE t.account_id=p.account_id AND t.application_status='REMOVED')
+      AND NOT EXISTS (SELECT 1 FROM public.chef_connection_members m WHERE m.request_id=r.id AND m.provider_id=p.id)
+    ORDER BY p.display_name,p.id LIMIT 100
+  ) a),'[]'::jsonb)
+ FROM public.chef_connection_requests r WHERE r.customer_id=p_customer
+ ORDER BY r.created_at DESC LIMIT 50
+$fn$;
+REVOKE ALL ON FUNCTION public.marketplace_connection_options(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.marketplace_connection_options(uuid) TO service_role;
