@@ -11,7 +11,7 @@ function Messages({messages}:{messages:Message[]}){return messages.length?<ul cl
 export default function ChefRequests(){
  const [data,setData]=useState<Workspace|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[tab,setTab]=useState<'requests'|'inbox'>('requests');
  async function load(){setLoading(true);setError('');try{const r=await fetch('/api/chef-requests',{cache:'no-store'}),v=await r.json();if(!r.ok)throw Error(v.error||'Unable to load requests.');setData(v)}catch(e){setData(null);setError(e instanceof Error?e.message:'Unable to open your requests.')}finally{setLoading(false)}}
- useEffect(()=>{void load()},[]);
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get('view')==='inbox')setTab('inbox');void load()},[]);
  async function send(e:FormEvent<HTMLFormElement>,action:string,conversation?:string){e.preventDefault();if(busy)return;setBusy(true);setNotice('');setError('');const form=e.currentTarget,f=new FormData(form);
  try{const r=await fetch('/api/chef-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,conversation_id:conversation,subject:f.get('subject'),details:f.get('details'),amount:f.get('amount'),terms:f.get('terms')})}),v=await r.json();if(!r.ok)throw Error(v.error||'Unable to save.');form.reset();await load();setNotice(action==='save-request'?'Request saved privately. No chef has been contacted and no charge was made.':'Quote sent. You were not charged.');}
  catch(e){setError(e instanceof Error?e.message:'Unable to save changes.')}finally{setBusy(false)}}
