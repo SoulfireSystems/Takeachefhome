@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {requestFields,quoteBody,idOk,CONNECTION_FEE_CENTS,CONNECTIONS_PER_PURCHASE} from '../lib/chef-request-workspace.ts';
+import {requestFields,marketplaceRequestFields,MARKETPLACE_SERVICES,quoteBody,idOk,CONNECTION_FEE_CENTS,CONNECTIONS_PER_PURCHASE} from '../lib/chef-request-workspace.ts';
 test('approved economics are fixed',()=>{assert.equal(CONNECTION_FEE_CENTS,500);assert.equal(CONNECTIONS_PER_PURCHASE,4)});
 test('request title and details must have valid bounds',()=>{assert.deepEqual(requestFields({subject:' Dinner ',details:'  Dinner for 10, Raleigh.  '}),{subject:'Dinner',details:'Dinner for 10, Raleigh.'});assert.equal(requestFields({subject:'x',details:'short'}),null);assert.equal(requestFields({subject:'Dinner',details:'a'.repeat(5001)}),null)});
 test('quotes require price and terms, with cents-safe conversion',()=>{assert.equal(quoteBody('850.5','Four-course dinner'),'QUOTE — USD 850.50\nFour-course dinner');for(const amount of ['0','-5','1e3','2.345','Infinity',''])assert.equal(quoteBody(amount,'Professional service'),null)});
 test('malformed conversation identifiers are rejected',()=>{assert.equal(idOk('12345678-1234-1234-1234-123456789abc'),true);assert.equal(idOk('abc'),false);assert.equal(idOk(null),false)});
+
+test('all marketplace service categories persist and unknown categories are rejected',()=>{const draft={subject:'Request',details:'A detailed service request'};for(const [category] of MARKETPLACE_SERVICES)assert.deepEqual(marketplaceRequestFields({...draft,category}),{...draft,category});assert.equal(marketplaceRequestFields({...draft,category:'invalid'}),null);assert.equal(marketplaceRequestFields({...draft,category:null}),null);assert.equal(marketplaceRequestFields(draft).category,'private-chef');});
