@@ -8,7 +8,7 @@ ALTER TABLE public.chef_connection_purchases
 -- At most one unresolved checkout per request. A review must be resolved by support.
 CREATE UNIQUE INDEX chef_connection_one_open_checkout
  ON public.chef_connection_purchases(request_id)
- WHERE status IN ('pending','review') AND square_merchant_id IS NOT NULL;
+ WHERE status='pending' AND square_merchant_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.reserve_marketplace_checkout(p_customer uuid,p_request uuid,p_merchant text,p_location text)
 RETURNS public.chef_connection_purchases LANGUAGE plpgsql SET search_path TO '' AS $fn$
@@ -17,7 +17,7 @@ BEGIN
  SELECT * INTO r FROM public.chef_connection_requests WHERE id=p_request AND customer_id=p_customer FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Request unavailable' USING ERRCODE='42501'; END IF;
  IF r.status<>'open' THEN RAISE EXCEPTION 'Request closed' USING ERRCODE='22023'; END IF;
- SELECT * INTO p FROM public.chef_connection_purchases WHERE request_id=p_request AND status IN ('pending','review') AND square_merchant_id IS NOT NULL ORDER BY created_at LIMIT 1;
+ SELECT * INTO p FROM public.chef_connection_purchases WHERE request_id=p_request AND status IN ('pending','review') AND square_merchant_id IS NOT NULL ORDER BY (status='review') DESC,created_at LIMIT 1;
  IF FOUND THEN
   IF p.square_merchant_id<>p_merchant OR p.square_location_id<>p_location OR p.status='review' THEN RAISE EXCEPTION 'Existing payment requires review' USING ERRCODE='22023'; END IF;
   RETURN p;
