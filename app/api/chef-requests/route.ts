@@ -1,0 +1,81 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {verifiedNativeAccount} from '@/lib/native-account';
+import {getSupabaseAdmin} from '@/lib/supabase-server';
+import {idOk,requestFields,quoteBody} from '@/lib/chef-request-workspace';
+export const dynamic='force-dynamic';
+const out=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
+const db=()=>getSupabaseAdmin();
+
+export async function GET(){
+ const user=await verifiedNativeAccount();if(!user)return out({error:'Sign in to open your requests.'},401);
+ try{
+  const supabase=db();
+  const [requests,provider,talent]=await Promise.all([
+   supabase.from('chef_connection_requests').select('id,subject,details,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+   supabase.from('provider_profiles').select('id,display_name,card_name').eq('account_id',user.id).eq('status','active').eq('owner_paused',false).limit(30),
+   supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle()
+  ]);
+  if(requests.error||provider.error||talent.error)return out({error:'Unable to load workspace.'},503);
+  const owned=requests.data||[],providerIds=talent.data?.application_status==='REMOVED'?[]:(provider.data||[]).map(x=>x.id);
+  const [clientMembers,providerMembers]=await Promise.all([
+   owned.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('request_id',owned.map(x=>x.id)).limit(200):Promise.resolve({data:[],error:null}),
+   providerIds.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('provider_id',providerIds).limit(100):Promise.resolve({data:[],error:null})
+  ]);
+  if(clientMembers.error||providerMembers.error)return out({error:'Unable to load connections.'},503);
+  const customerRows=clientMembers.data||[],chefRows=providerMembers.data||[];
+  const reqIds=Array.from(new Set(chefRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...chefRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
+  const [received,conversations,messages,names]=await Promise.all([
+   reqIds.length?supabase.from('chef_connection_requests').select('id,subject,details,status,created_at').in('id',reqIds):Promise.resolve({data:[],error:null}),
+   convIds.length?supabase.from('account_conversations').select('id,customer_blocked,provider_blocked').in('id',convIds):Promise.resolve({data:[],error:null}),
+   convIds.length?supabase.from('account_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',convIds).order('created_at',{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
+   publicIds.length?supabase.from('provider_profiles').select('id,card_name,display_name').in('id',publicIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(received.error||conversations.error||messages.error||names.error)return out({error:'Unable to load conversations.'},503);
+  const redact=(conversation:string)=>(messages.data||[]).filter(m=>m.conversation_id===conversation).reverse().map(({sender_id,...m})=>({...m,mine:sender_id===user.id}));
+  const blocked=(id:string)=>(conversations.data||[]).some(c=>c.id===id&&(c.customer_blocked||c.provider_blocked));
+  return out({requests:owned.map(r=>({...r,connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:chefRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:false});
+ }catch{return out({error:'Workspace temporarily unavailable.'},503);}
+}
+
+export async function POST(req:NextRequest){
+ if(req.headers.get('origin')!==new URL(req.url).origin)return out({error:'Use the request workspace.'},403);
+ const user=await verifiedNativeAccount();if(!user)return out({error:'Sign in with a verified account.'},401);
+ let body:Record<string,unknown>;try{body=await req.json();if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{return out({error:'Invalid request.'},400);}
+ const supabase=db();
+ try{
+  if(body.action==='save-request'){
+   const fields=requestFields(body);if(!fields)return out({error:'Enter a short title and at least 10 characters of request details.'},400);
+   const recent=await supabase.from('chef_connection_requests').select('id',{count:'exact',head:true}).eq('customer_id',user.id).gte('created_at',new Date(Date.now()-86400000).toISOString());
+   if(recent.error)return out({error:'Unable to save request.'},503);
+   if((recent.count||0)>=10)return out({error:'Daily request limit reached. Try again tomorrow.'},429);
+   const saved=await supabase.from('chef_connection_requests').insert({...fields,customer_id:user.id}).select('id,subject,details,status,created_at').single();
+   if(saved.error)return out({error:'Unable to save request.'},503);
+   return out({ok:true,request:saved.data},201);
+  }
+  if(body.action==='send-quote'){
+   if(!idOk(body.conversation_id))return out({error:'Invalid conversation.'},400);
+   const message=quoteBody(body.amount,body.terms);if(!message)return out({error:'Enter a positive USD price and quote details.'},400);
+   const [member,conv,talent]=await Promise.all([
+    supabase.from('chef_connection_members').select('request_id,purchase_id,provider_id,conversation_id').eq('conversation_id',body.conversation_id).maybeSingle(),
+    supabase.from('account_conversations').select('id,provider_id,customer_blocked,provider_blocked').eq('id',body.conversation_id).maybeSingle(),
+    supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle()
+   ]);
+   if(member.error||conv.error||talent.error)return out({error:'Unable to verify conversation.'},503);
+   if(!member.data||!conv.data||conv.data.provider_id!==member.data.provider_id||conv.data.customer_blocked||conv.data.provider_blocked||talent.data?.application_status==='REMOVED')return out({error:'Conversation unavailable.'},403);
+   const [provider,purchase,request]=await Promise.all([
+    supabase.from('provider_profiles').select('id').eq('id',member.data.provider_id).eq('account_id',user.id).eq('status','active').eq('owner_paused',false).maybeSingle(),
+    supabase.from('chef_connection_purchases').select('id').eq('id',member.data.purchase_id).eq('request_id',member.data.request_id).eq('status','paid').maybeSingle(),
+    supabase.from('chef_connection_requests').select('id').eq('id',member.data.request_id).eq('status','open').maybeSingle()
+   ]);
+   if(provider.error||purchase.error||request.error)return out({error:'Unable to verify quote eligibility.'},503);
+   if(!provider.data||!purchase.data||!request.data)return out({error:'This quote cannot be sent.'},403);
+   const latest=await supabase.from('account_messages').select('id').eq('conversation_id',body.conversation_id).eq('sender_id',user.id).gte('created_at',new Date(Date.now()-15000).toISOString()).limit(1);
+   if(latest.error)return out({error:'Unable to send quote.'},503);
+   if(latest.data?.length)return out({error:'Please wait before submitting another quote.'},429);
+   const result=await supabase.from('account_messages').insert({conversation_id:body.conversation_id,sender_id:user.id,body:message}).select('id').single();
+   if(result.error)return out({error:'Unable to send quote.'},503);
+   return out({ok:true},201);
+  }
+  return out({error:'Unknown workspace action.'},400);
+ }catch{return out({error:'Workspace temporarily unavailable.'},503);}
+}
