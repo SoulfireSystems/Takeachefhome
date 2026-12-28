@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {idOk,marketplaceRequestFields,quoteBody} from '@/lib/chef-request-workspace';
+import {beginConnectionCheckout,confirmConnectionCheckout,connectionCheckoutEnabled,canReconcile,ConnectionCheckoutError} from '@/lib/square-connection-checkout';
 export const dynamic='force-dynamic';
 const out=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
 const db=()=>getSupabaseAdmin();
@@ -18,11 +19,12 @@ export async function GET(){
   ]);
   if(requests.error||provider.error||talent.error||options.error)return out({error:'Unable to load workspace.'},503);
   const owned=requests.data||[],providerIds=talent.data?.application_status==='REMOVED'?[]:(provider.data||[]).map(x=>x.id);
-  const [clientMembers,providerMembers]=await Promise.all([
+  const [clientMembers,providerMembers,purchases]=await Promise.all([
    owned.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('request_id',owned.map(x=>x.id)).limit(200):Promise.resolve({data:[],error:null}),
-   providerIds.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('provider_id',providerIds).limit(100):Promise.resolve({data:[],error:null})
+   providerIds.length?supabase.from('chef_connection_members').select('request_id,provider_id,conversation_id').in('provider_id',providerIds).limit(100):Promise.resolve({data:[],error:null}),
+   owned.length?supabase.from('chef_connection_purchases').select('id,request_id,status,amount_cents,currency,verified_at,created_at').in('request_id',owned.map(x=>x.id)).not('square_merchant_id','is',null).order('created_at',{ascending:false}).limit(200):Promise.resolve({data:[],error:null})
   ]);
-  if(clientMembers.error||providerMembers.error)return out({error:'Unable to load connections.'},503);
+  if(clientMembers.error||providerMembers.error||purchases.error)return out({error:'Unable to load connections.'},503);
   const customerRows=clientMembers.data||[],providerRows=providerMembers.data||[];
   const reqIds=Array.from(new Set(providerRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...providerRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
   const [received,conversations,messages,names]=await Promise.all([
@@ -35,8 +37,8 @@ export async function GET(){
   const redact=(conversation:string)=>(messages.data||[]).filter(m=>m.conversation_id===conversation).reverse().map(({sender_id,...m})=>({...m,mine:sender_id===user.id}));
   const blocked=(id:string)=>(conversations.data||[]).some(c=>c.id===id&&(c.customer_blocked||c.provider_blocked));
   const byRequest=new Map<string,{remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]}>((options.data||[]).map((o:{request_id:string;remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]})=>[o.request_id,o]));
-  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:false});
- }catch{return out({error:'Workspace temporarily unavailable.'},503);}
+  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],purchases:(purchases.data||[]).filter(p=>p.request_id===r.id),connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:connectionCheckoutEnabled(),canReconcile:canReconcile()});
+ }catch(e){if(e instanceof ConnectionCheckoutError)return out({error:e.message},e.status);return out({error:'Workspace temporarily unavailable. If payment was attempted, retry the same saved checkout.'},503);}
 }
 
 export async function POST(req:NextRequest){
@@ -54,12 +56,20 @@ export async function POST(req:NextRequest){
    if(saved.error)return out({error:'Unable to save request.'},503);
    return out({ok:true,request:saved.data},201);
   }
+  if(body.action==='start-checkout'){
+   if(!idOk(body.request_id))return out({error:'Invalid request.'},400);
+   return out(await beginConnectionCheckout(user.id,body.request_id));
+  }
+  if(body.action==='confirm-checkout'){
+   if(!idOk(body.purchase_id))return out({error:'Invalid purchase.'},400);
+   return out(await confirmConnectionCheckout(user.id,body.purchase_id));
+  }
   if(body.action==='connect'){
    if(!idOk(body.request_id)||!idOk(body.provider_id))return out({error:'Invalid request or professional.'},400);
    const allocated=await supabase.rpc('allocate_chef_connection',{p_customer:user.id,p_request:body.request_id,p_provider:body.provider_id});
    if(allocated.error){if(allocated.error.code==='42501')return out({error:'Request unavailable.'},403);if(allocated.error.code==='22023')return out({error:'Professional or request is unavailable.'},409);return out({error:'Unable to connect.'},503);}
    const result=allocated.data?.[0];if(!result)return out({error:'Unable to connect.'},503);
-   if(result.result==='purchase_required')return out({error:'No paid connection credits remain. Checkout is not open yet.'},409);
+   if(result.result==='purchase_required')return out({error:'No paid connection credits remain.'},409);
    return out({ok:true,result:result.result,remaining:result.remaining,conversation_id:result.conversation_id});
   }
   if(body.action==='send-quote'){
