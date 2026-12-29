@@ -3,15 +3,30 @@ import { getSupabaseAdmin } from '@/lib/supabase-server';
 import { TALENT_COOKIE, newTalentSession, talentCookieOptions } from '@/lib/talent-session';
 
 import { verifyTalentTurnstile } from '@/lib/talent-turnstile';
+import {talentSafetyCodes,validTalentEmail} from '@/lib/talent-approval';
+import {createHmac} from 'node:crypto';
+import {isIP} from 'node:net';
 
 const allowedStatuses = new Set(['NEW','PROFILE INCOMPLETE','READY FOR REVIEW','REVIEWING','APPROVED','ACTIVE','AVAILABLE NOW','MATCHED','BOOKED','INACTIVE','PAUSED','REJECTED']);
 const clean = (v: unknown, max = 500) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const strings = (v: unknown, maxItems = 30) => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean).slice(0,maxItems) : [];
 const num = (v: unknown) => v === '' || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null;
 
+const maxBody=48*1024;
+async function readSubmission(req:NextRequest){
+ if(Number(req.headers.get('content-length'))>maxBody)return null;
+ if(!req.body)throw Error('Missing request');
+ const reader=req.body.getReader(),parts:Uint8Array[]=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBody){await reader.cancel();return null;}parts.push(value);}}finally{reader.releaseLock();}
+ const bytes=new Uint8Array(size);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
+ const result=JSON.parse(new TextDecoder().decode(bytes));
+ if(!result||typeof result!=='object'||Array.isArray(result))throw Error('Invalid request');
+ return result;
+}
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await readSubmission(req);
+    if(!body)return NextResponse.json({error:'Registration is too large. Shorten your text and try again.'},{status:413});
     const first_name = clean(body.first_name, 80);
     const last_name = clean(body.last_name, 80);
     const email = clean(body.email, 180).toLowerCase();
@@ -26,7 +41,7 @@ export async function POST(req: NextRequest) {
     const availability = Array.from(new Set(strings(body.availability, 15)));
     const compensation_type = strings(body.compensation_type, 10);
 
-    if (!first_name || !last_name || !email.includes('@') || !phone || !city || state.length !== 2 || !zip || !roles.length || !categories.length || !opportunity_types.length || !availability.length || !body.communications_consent) {
+    if (!first_name || !last_name || !validTalentEmail(email) || !phone || !city || state.length !== 2 || !zip || !roles.length || !categories.length || !opportunity_types.length || !availability.length || !body.communications_consent) {
       return NextResponse.json({ error: 'Please complete all required fields before joining the network.' }, { status: 400 });
     }
 
@@ -45,6 +60,11 @@ export async function POST(req: NextRequest) {
       }, { status: verification === 'unavailable' ? 503 : 403 });
     }
 
+    const safety=talentSafetyCodes({first_name,last_name,professional_name:clean(body.professional_name,140),bio:clean(body.bio,1200),city,primary_role:roles[0],secondary_roles:roles.slice(1),skills:strings(body.skills,50),certifications:strings(body.certifications,20),cuisine_specialties:strings(body.cuisine_specialties,30),work_background:strings(body.work_background)});
+    if(safety.length){
+      console.info('Talent submission stopped',safety.join(','));
+      return NextResponse.json({error:'Please remove unsafe links, code, or requests for security codes or unusual payments, then submit again. If you think this is a mistake, contact support.'},{status:422});
+    }
     const work_background = strings(body.work_background);
     if (account_type === 'Solo professional' || account_type === 'Business / team') work_background.unshift(account_type);
 
@@ -58,6 +78,14 @@ export async function POST(req: NextRequest) {
     const application_status = profile_completion >= 70 ? 'READY FOR REVIEW' : 'PROFILE INCOMPLETE';
 
     const supabase = getSupabaseAdmin();
+    // Edge-provided IP only, never a client-supplied identity field. Hash with a server secret; no raw IP in the counter.
+    const ip=req.headers.get('x-vercel-forwarded-for')?.trim(),rateSecret=process.env.TALENT_ADMIN_KEY;
+    if(process.env.VERCEL_ENV==='production'&&ip&&isIP(ip)&&rateSecret){
+      const rateKey='talent-register:'+createHmac('sha256',rateSecret).update('talent-register|'+ip).digest('hex');
+      const rate=await supabase.rpc('account_rate_limit',{p_key:rateKey,p_seconds:3600,p_limit:30});
+      if(rate.error)return NextResponse.json({error:'Registration security is temporarily unavailable. Please try again shortly.'},{status:503});
+      if(rate.data!==true){console.info('Talent submission stopped RATE_LIMIT');return NextResponse.json({error:'Too many registrations from this connection. Please wait before trying again.'},{status:429,headers:{'Retry-After':'3600'}});}
+    }
     const {data:existing,error:lookupError}=await supabase.from('talent_profiles').select('id').eq('email',email).limit(1);
     if(lookupError) return NextResponse.json({error:'We could not save your profile right now. Please try again.'},{status:503});
     if(existing?.length) return NextResponse.json({error:'This registration could not be created. If you already have a Talent Passport, open My Talent Home or contact support.'},{status:409});
@@ -97,7 +125,7 @@ export async function POST(req: NextRequest) {
     }).select('id,talent_id,profile_completion,referral_code').single();
 
     if (error) {
-      console.error('Talent insert failed', error);
+      console.error('Talent insert failed', error.code||'unknown');
       return NextResponse.json({ error: 'We could not save your profile right now. Please try again.' }, { status: 500 });
     }
 
@@ -105,7 +133,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set(TALENT_COOKIE, newTalentSession(data.id), talentCookieOptions());
     return response;
   } catch (error) {
-    console.error('Talent API error', error);
+    console.error('Talent API error');
     return NextResponse.json({ error: 'Invalid submission.' }, { status: 400 });
   }
 }

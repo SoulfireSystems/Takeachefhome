@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-server';
 
 import {galleryPhotos,ownedPhoto} from '@/lib/talent-media';
 import { verifiedNativeAccount } from '@/lib/native-account';
+import {talentSafetyCodes,membershipStatus} from '@/lib/talent-approval';
 import {canModerateTalent,moderationStatus,REMOVED_TALENT_STATUS} from '@/lib/talent-moderation';
 export const dynamic='force-dynamic';
 export async function GET(req: NextRequest) {
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: 'Unable to load talent.' }, { status: 500 });
-  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
+  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,safety_codes:talentSafetyCodes(record),can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
 }
 
 export async function PATCH(req:NextRequest){
@@ -40,13 +41,27 @@ export async function PATCH(req:NextRequest){
   if(!owner?.isMasterAdmin)return out({error:'Owner sign-in required.'},403);
   let body:{talent_id?:unknown;action?:unknown;expected_status?:unknown};
   try{body=await req.json()}catch{return out({error:'Invalid request.'},400);}
-  if(!body||typeof body.talent_id!=='string'||body.talent_id.length>80||typeof body.expected_status!=='string'||!['remove','restore'].includes(String(body.action)))return out({error:'Invalid moderation action.'},400);
+  if(!body||typeof body.talent_id!=='string'||body.talent_id.length>80||typeof body.expected_status!=='string'||!['remove','restore','clear_review'].includes(String(body.action)))return out({error:'Invalid moderation action.'},400);
   const db=getSupabaseAdmin();
-  const {data:record,error}=await db.from('talent_profiles').select('id,talent_id,account_id,application_status,updated_at').eq('talent_id',body.talent_id).maybeSingle();
+  const {data:record,error}=await db.from('talent_profiles').select('id,email,account_id,application_status,first_name,last_name,phone,city,state,zip,primary_role,talent_categories,opportunity_types,availability,communications_consent,professional_name,bio,secondary_roles,skills,certifications,cuisine_specialties,work_background,talent_id,updated_at').eq('talent_id',body.talent_id).maybeSingle();
   if(error||!record)return out({error:'Talent profile unavailable.'},404);
   if(!canModerateTalent(record,owner.id))return out({error:'The owner and founding profile cannot be removed.'},403);
   if(record.application_status!==body.expected_status)return out({error:'The profile changed. Refresh and try again.'},409);
-  const status=moderationStatus(body.action,record.application_status);
+  let status:string|null=moderationStatus(body.action,record.application_status);
+  if(body.action==='clear_review'&&record.application_status==='REVIEWING'){
+    if(talentSafetyCodes(record).length)return out({error:'The profile still has safety flags. Ask the member to correct their details before clearing review.'},409);
+    const dup=await db.from('talent_profiles').select('id').eq('email',record.email).neq('id',record.id).limit(1);
+    if(dup.error)return out({error:'Unable to check duplicates.'},503);
+    if(dup.data?.length)return out({error:'Duplicate registration requires ownership reconciliation before clearing review.'},409);
+    let verified=false;
+    if(record.account_id){
+      const auth=await db.auth.admin.getUserById(record.account_id);
+      if(auth.error)return out({error:'Unable to verify the connected account.'},503);
+      verified=!!auth.data.user?.email_confirmed_at&&auth.data.user.email?.trim().toLowerCase()===record.email.trim().toLowerCase();
+      if(!verified)return out({error:'Connected email ownership is not verified.'},409);
+    }
+    status=membershipStatus({...record,application_status:'READY FOR REVIEW'},verified,false);
+  }
   if(!status)return out({error:'This profile cannot be changed from its current status.'},409);
   let write=db.from('talent_profiles').update({application_status:status,available_now:false,updated_at:new Date().toISOString()}).eq('id',record.id).eq('application_status',record.application_status);
   write=record.updated_at?write.eq('updated_at',record.updated_at):write.is('updated_at',null);
