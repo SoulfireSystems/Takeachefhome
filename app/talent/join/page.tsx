@@ -39,7 +39,7 @@ export default function JoinTalent(){
  <section className="mx-auto max-w-2xl px-4 py-10">
  <p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">The Culinary Exchange</p>
  <h1 className="mt-3 font-serif text-4xl font-bold sm:text-5xl">Join the Talent Network</h1>
- <p className="mt-3 leading-7">Create your free profile. No signup fee, no subscription and no fee to submit a quote. Tell us who you are and where you work.</p>
+ <p className="mt-3 leading-7">Create your free Talent Passport. No signup fee, no subscription, no worker application fee and no fee to submit a quote. Tell us who you are and where you work.</p>
  {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p><p className="mt-2">Your profile is saved, but your account setup is not complete. Set your password and connect your Passport so you can access it from any device. Then add your professional portrait and up to 12 work or portfolio photos.</p><a href="/talent/activate" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Set my password and finish registration</a></div>:
  <form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border border-[#173889] bg-[#fffcf5] p-5 sm:p-7">
  <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
