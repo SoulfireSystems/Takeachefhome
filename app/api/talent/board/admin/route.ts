@@ -1,18 +1,14 @@
 import { NextRequest,NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import {verifiedNativeAccount} from '@/lib/native-account';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 
-function authorized(req:NextRequest){
-  const actual=Buffer.from(req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'');
-  const expected=Buffer.from(process.env.TALENT_ADMIN_KEY||'');
-  return expected.length>15&&expected.length===actual.length&&timingSafeEqual(expected,actual);
-}
+async function authorized(){return !!(await verifiedNativeAccount())?.isMasterAdmin;}
 const text=(v:unknown,max=200)=>typeof v==='string'?v.trim().slice(0,max):'';
 const validUuid=(v:string)=>/^[0-9a-f-]{36}$/i.test(v);
 const adminFields='id,opportunity_type,role,company_name,city,state,work_date,start_time,end_time,pay_type,pay_min,pay_max,description,employment_type,workers_needed,requirements,status,expires_at,talent_board_approved,created_at';
 
 export async function GET(req:NextRequest){
-  if(!authorized(req))return NextResponse.json({error:'Unauthorized'},{status:401});
+  if(!await authorized())return NextResponse.json({error:'Unauthorized'},{status:401});
   const sb=getSupabaseAdmin();
   const [listings,interests]=await Promise.all([
     sb.from('talent_opportunities').select(adminFields).order('created_at',{ascending:false}).limit(100),
@@ -25,7 +21,8 @@ export async function GET(req:NextRequest){
 }
 
 export async function POST(req:NextRequest){
-  if(!authorized(req))return NextResponse.json({error:'Unauthorized'},{status:401});
+  if(req.headers.get('origin')!==new URL(req.url).origin)return NextResponse.json({error:'Use the owner account.'},{status:403});
+  if(!await authorized())return NextResponse.json({error:'Unauthorized'},{status:401});
   let body:Record<string,unknown>;
   try{body=await req.json()}catch{return NextResponse.json({error:'Invalid request'},{status:400})}
   if(body.action==='moderate'){
@@ -62,7 +59,7 @@ export async function POST(req:NextRequest){
   const employment=text(body.employment_type,40).toLowerCase();
   if(!['hourly','flat','salary','daily'].includes(payType)||employment&& !['full-time','part-time','seasonal','temporary','contract'].includes(employment))return NextResponse.json({error:'Choose a valid pay and employment type.'},{status:400});
   if(type==='job'&&!expires)return NextResponse.json({error:'Job postings require an expiration date.'},{status:400});
-  if(type==='shift'&&(!workDate||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)||!workers||workers<1))return NextResponse.json({error:'Shifts require work date, start and end times, and crew size.'},{status:400});
+  if(type==='shift'&&(!workDate||!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)||!workers||workers<1))return NextResponse.json({error:'Shifts require work date, start and end times, and crew size.'},{status:400});
   if(expires && Date.parse(expires)<=Date.now())return NextResponse.json({error:'Expiration must be in the future.'},{status:400});
   const {data,error}=await getSupabaseAdmin().from('talent_opportunities').insert({
     role,opportunity_type:type,company_name:company,city,state,description,contact_name:contactName,contact_email:contactEmail,
