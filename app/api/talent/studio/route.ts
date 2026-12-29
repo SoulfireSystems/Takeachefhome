@@ -25,8 +25,10 @@ export async function POST(req:NextRequest){
  if(!publicTextSafe(s)||talentSafetyCodes({professional_name:s.name,bio:STUDIO_TEXT_FIELDS.map(([k])=>s[k]).join('\n')}).length)return out({error:'Remove contact details, links, unsafe content or payment instructions from your public profile.'},422);
  const publish=b.action==='publish';
  if(publish&&(!s.name||!s.headline||b.consent!==true||!PUBLIC_STUDIO_STATUSES.includes(p.application_status)))return out({error:'Complete account work preferences and enter a public name, headline and publication consent first.'},403);
- const patch={talent_profile_id:p.id,draft:s,updated_at:new Date().toISOString(),...(publish?{published:s,published_at:new Date().toISOString()}:{})};
- const {error}=await db.from('talent_passport_studios').upsert(patch,{onConflict:'talent_profile_id',defaultToNull:false});
+ const created=await db.from('talent_passport_studios').upsert({talent_profile_id:p.id},{onConflict:'talent_profile_id',ignoreDuplicates:true});
+ if(created.error)return out({error:'Unable to open Studio record.'},503);
+ const patch={draft:s,updated_at:new Date().toISOString(),...(publish?{published:s,published_at:new Date().toISOString()}:{})};
+ const {error}=await db.from('talent_passport_studios').update(patch).eq('talent_profile_id',p.id);
  if(error)return out({error:'Unable to save Studio. Try again.'},503);
  return out({ok:true,published:publish?true:undefined});
  }catch{return out({error:'Studio unavailable. Try again.'},503);}
