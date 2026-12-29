@@ -13,10 +13,36 @@ export default function SquareSandboxTest(){
   finally{setBusy(false)}
  }
  function reset(){const next=crypto.randomUUID();localStorage.setItem(key,next);setId(next);setResult(null)}
- return <div className="mt-6 rounded-xl border border-slate-300 bg-white p-5">
+ return <><div className="mt-6 rounded-xl border border-slate-300 bg-white p-5">
   <p className="font-bold">{configured===null?'Checking configuration…':configured?'Sandbox credentials configured':'Sandbox credentials missing or not deployed'}</p>
   <p className="mt-2 text-sm">Test reference: {id||'Loading…'}</p>
   <div className="mt-4 flex flex-wrap gap-2"><button disabled={!configured||busy||!id} onClick={()=>void test('run')} className="rounded-lg bg-[#135DFF] px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Testing…':'Run $5 sandbox payment and refund'}</button><button disabled={!configured||busy||!id} onClick={()=>void test('check')} className="rounded-lg border px-4 py-3 font-bold disabled:opacity-50">Check same test</button>{result?.state==='passed'&&<button disabled={busy} onClick={reset} className="rounded-lg border px-4 py-3 font-bold">Start another test</button>}</div>
   {result&&<div role="status" className="mt-5 space-y-3 border-t pt-4"><h2 className="text-xl font-black">{result.state==='passed'?'Sandbox test passed':result.state==='refund_pending'?'Refund verification pending':result.state==='awaiting_payment'?'Awaiting sandbox payment':'Test needs attention'}</h2>{result.stage&&<p>Step: {result.stage}</p>}{result.error&&<p className="text-red-800">{result.error}</p>}{result.checks?.map((v,i)=><p key={i} className="text-green-800">✓ {v}</p>)}{result.hostedURL&&<p><a href={result.hostedURL} target="_blank" rel="noreferrer" className="font-bold text-[#135DFF] underline">Open Square sandbox checkout</a> — use Square test values only, never a real card. After completing the test payment, return here and select Check same test.</p>}{result.orderId&&<p className="break-all text-sm">Sandbox order: {result.orderId}</p>}{result.paymentId&&<p className="break-all text-sm">Sandbox payment: {result.paymentId}</p>}{result.refundId&&<p className="break-all text-sm">Sandbox refund: {result.refundId}</p>}{result.state==='passed'&&<p className="font-bold">Real charges: $0.00. No customer credits were created.</p>}</div>}
+ </div><SquareProductionCheck/></>
+}
+
+type ProductionResult={state?:string;stage?:string;checks?:string[];error?:string;squareStatus?:number|null;deliveryStatus?:number|null;checkoutEnabled?:boolean;liveCharges?:number};
+function SquareProductionCheck(){
+ const [busy,setBusy]=useState(false),[result,setResult]=useState<ProductionResult|null>(null);
+ async function check(){
+  if(busy)return;setBusy(true);setResult(null);
+  try{const r=await fetch('/api/square/production-check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});setResult(await r.json())}
+  catch{setResult({error:'Production check unavailable. No checkout was initiated.'})}
+  finally{setBusy(false)}
+ }
+ return <div className="mt-6 rounded-xl border border-slate-300 bg-white p-5">
+  <h2 className="text-xl font-black">Production connection check</h2>
+  <p className="mt-2 leading-6">Verify the live Square location, webhook subscription and delivery. A synthetic event only — no charge or checkout activation.</p>
+  <button disabled={busy} onClick={()=>void check()} className="mt-4 rounded-lg bg-[#135DFF] px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Checking Square…':'Verify production connection'}</button>
+  {result&&<div role="status" className="mt-5 space-y-3 border-t pt-4">
+   <h3 className="text-lg font-black">{result.state==='passed'?'Production webhook check passed':'Production check needs attention'}</h3>
+   {result.stage&&<p>Step: {result.stage}</p>}
+   {result.checks?.map((v,i)=><p key={i} className="text-green-800">✓ {v}</p>)}
+   {result.error&&<p className="text-red-800">{result.error}</p>}
+   {typeof result.squareStatus==='number'&&<p>Square API status: {result.squareStatus}</p>}
+   {typeof result.deliveryStatus==='number'&&<p>Website webhook response: HTTP {result.deliveryStatus}</p>}
+   {typeof result.checkoutEnabled==='boolean'&&<p>Live checkout: {result.checkoutEnabled?'enabled':'disabled'}</p>}
+   <p className="font-bold">This check does not initiate a payment or refund.</p>
+  </div>}
  </div>
 }
