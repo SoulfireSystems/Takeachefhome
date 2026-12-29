@@ -23,7 +23,7 @@ export async function POST(req:NextRequest){
    if(duplicate.error)return out({error:'Unable to check your registration. Try again.'},503);
    const status=membershipStatus(linked,true,!!duplicate.data?.length);
    if(status!==linked.application_status){
-    const updated=await db.from('talent_profiles').update({application_status:status,updated_at:new Date().toISOString()}).eq('id',linked.id).eq('account_id',owner.id).eq('application_status',linked.application_status).select('id').maybeSingle();
+    const updated=await db.from('talent_profiles').update({application_status:status,...(status==='REVIEWING'?{available_now:false}:{}),updated_at:new Date().toISOString()}).eq('id',linked.id).eq('account_id',owner.id).eq('application_status',linked.application_status).select('id').maybeSingle();
     if(updated.error||!updated.data)return out({error:'Unable to refresh your membership. Try again.'},409);
    }
    return out({ok:true,next:'/talent/home'});
@@ -37,7 +37,7 @@ export async function POST(req:NextRequest){
   const duplicate=await db.from('talent_profiles').select('id').eq('email',profile.email).neq('id',profile.id).limit(1);
   if(duplicate.error)return out({error:'Unable to check your registration. Try again.'},503);
   const status=membershipStatus(profile,true,!!duplicate.data?.length);
-  const saved=await db.from('talent_profiles').update({account_id:owner.id,application_status:status,updated_at:new Date().toISOString()}).eq('id',profile.id).eq('email',profile.email).is('account_id',null).eq('application_status',profile.application_status).select('id').maybeSingle();
+  const saved=await db.from('talent_profiles').update({account_id:owner.id,application_status:status,...(status==='REVIEWING'?{available_now:false}:{}),updated_at:new Date().toISOString()}).eq('id',profile.id).eq('email',profile.email).is('account_id',null).eq('application_status',profile.application_status).select('id').maybeSingle();
   if(saved.error||!saved.data)return out({error:'The Passport could not be connected. Return to setup or contact support.'},409);
   return out({ok:true,next:'/talent/home'});
  }catch{return out({error:'Account setup is temporarily unavailable. Your saved Passport is not lost.'},503);}
