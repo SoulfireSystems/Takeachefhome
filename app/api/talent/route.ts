@@ -12,9 +12,21 @@ const clean = (v: unknown, max = 500) => typeof v === 'string' ? v.trim().slice(
 const strings = (v: unknown, maxItems = 30) => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean).slice(0,maxItems) : [];
 const num = (v: unknown) => v === '' || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null;
 
+const maxBody=48*1024;
+async function readSubmission(req:NextRequest){
+ if(Number(req.headers.get('content-length'))>maxBody)return null;
+ if(!req.body)throw Error('Missing request');
+ const reader=req.body.getReader(),parts:Uint8Array[]=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBody){await reader.cancel();return null;}parts.push(value);}}finally{reader.releaseLock();}
+ const bytes=new Uint8Array(size);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
+ const result=JSON.parse(new TextDecoder().decode(bytes));
+ if(!result||typeof result!=='object'||Array.isArray(result))throw Error('Invalid request');
+ return result;
+}
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await readSubmission(req);
+    if(!body)return NextResponse.json({error:'Registration is too large. Shorten your text and try again.'},{status:413});
     const first_name = clean(body.first_name, 80);
     const last_name = clean(body.last_name, 80);
     const email = clean(body.email, 180).toLowerCase();
@@ -113,7 +125,7 @@ export async function POST(req: NextRequest) {
     }).select('id,talent_id,profile_completion,referral_code').single();
 
     if (error) {
-      console.error('Talent insert failed', error);
+      console.error('Talent insert failed', error.code||'unknown');
       return NextResponse.json({ error: 'We could not save your profile right now. Please try again.' }, { status: 500 });
     }
 
@@ -121,7 +133,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set(TALENT_COOKIE, newTalentSession(data.id), talentCookieOptions());
     return response;
   } catch (error) {
-    console.error('Talent API error', error);
+    console.error('Talent API error');
     return NextResponse.json({ error: 'Invalid submission.' }, { status: 400 });
   }
 }
