@@ -47,7 +47,7 @@ export async function PATCH(req:NextRequest){
   if(error||!record)return out({error:'Talent profile unavailable.'},404);
   if(!canModerateTalent(record,owner.id))return out({error:'The owner and founding profile cannot be removed.'},403);
   if(record.application_status!==body.expected_status)return out({error:'The profile changed. Refresh and try again.'},409);
-  let status=moderationStatus(body.action,record.application_status);
+  let status:string|null=moderationStatus(body.action,record.application_status);
   if(body.action==='clear_review'&&record.application_status==='REVIEWING'){
     if(talentSafetyCodes(record).length)return out({error:'The profile still has safety flags. Ask the member to correct their details before clearing review.'},409);
     const dup=await db.from('talent_profiles').select('id').eq('email',record.email).neq('id',record.id).limit(1);
