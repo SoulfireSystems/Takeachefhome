@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-server';
 
 import {galleryPhotos,ownedPhoto} from '@/lib/talent-media';
 import { verifiedNativeAccount } from '@/lib/native-account';
+import {talentSafetyCodes} from '@/lib/talent-approval';
 import {canModerateTalent,moderationStatus,REMOVED_TALENT_STATUS} from '@/lib/talent-moderation';
 export const dynamic='force-dynamic';
 export async function GET(req: NextRequest) {
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: 'Unable to load talent.' }, { status: 500 });
-  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
+  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,safety_codes:talentSafetyCodes(record),can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
 }
 
 export async function PATCH(req:NextRequest){
