@@ -6,6 +6,7 @@ import { verifyTalentTurnstile } from '@/lib/talent-turnstile';
 import {talentSafetyCodes,validTalentEmail} from '@/lib/talent-approval';
 import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
+import {STATE_NAMES,TALENT_CATEGORIES,OPPORTUNITY_TYPES,AVAILABILITY_CHOICES} from '@/lib/talent-data';
 
 const allowedStatuses = new Set(['NEW','PROFILE INCOMPLETE','READY FOR REVIEW','REVIEWING','APPROVED','ACTIVE','AVAILABLE NOW','MATCHED','BOOKED','INACTIVE','PAUSED','REJECTED']);
 const clean = (v: unknown, max = 500) => typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -41,7 +42,11 @@ export async function POST(req: NextRequest) {
     const availability = Array.from(new Set(strings(body.availability, 15)));
     const compensation_type = strings(body.compensation_type, 10);
 
-    if (!first_name || !last_name || !validTalentEmail(email) || !phone || !city || state.length !== 2 || !zip || !roles.length || !categories.length || !opportunity_types.length || !availability.length || !body.communications_consent) {
+    const short=body.source==='marketplace-studio-join';
+    const categoryIds=new Set<string>(TALENT_CATEGORIES.map(c=>c.id));
+    const allowedRoles=new Set<string>(TALENT_CATEGORIES.filter(c=>categories.includes(c.id)).flatMap(c=>[...c.roles]));
+    const validShort=Object.prototype.hasOwnProperty.call(STATE_NAMES,state)&&categories.every(c=>categoryIds.has(c))&&roles.every(r=>allowedRoles.has(r))&&opportunity_types.every(o=>OPPORTUNITY_TYPES.some(([n])=>n===o))&&availability.every(a=>(AVAILABILITY_CHOICES as readonly string[]).includes(a))&&(!zip||/^\d{5}(-\d{4})?$/.test(zip));
+    if (!first_name || !last_name || !validTalentEmail(email) || !city || state.length !== 2 || !roles.length || !categories.length || body.communications_consent!==true || (short?!validShort:(!phone||!zip||!opportunity_types.length||!availability.length))) {
       return NextResponse.json({ error: 'Please complete all required fields before joining the network.' }, { status: 400 });
     }
 
@@ -75,7 +80,7 @@ export async function POST(req: NextRequest) {
       strings(body.certifications).length > 0, Boolean(body.has_resume), Boolean(body.has_headshot), Boolean(body.has_portfolio)
     ];
     const profile_completion = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
-    const application_status = profile_completion >= 70 ? 'READY FOR REVIEW' : 'PROFILE INCOMPLETE';
+    const application_status = short&&(!phone||!zip||!opportunity_types.length||!availability.length)?'PROFILE INCOMPLETE':profile_completion >= 70 ? 'READY FOR REVIEW' : 'PROFILE INCOMPLETE';
 
     const supabase = getSupabaseAdmin();
     // Edge-provided IP only, never a client-supplied identity field. Hash with a server secret; no raw IP in the counter.
