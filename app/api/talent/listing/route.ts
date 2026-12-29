@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {isMarketplaceService} from '@/lib/marketplace-services';
-import {membershipStatus,APPROVAL_FIELDS} from '@/lib/talent-approval';
+import {membershipStatus,APPROVAL_FIELDS,talentSafetyCodes} from '@/lib/talent-approval';
 export const dynamic='force-dynamic';
 const out=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 const listingFields='id,card_number,display_name,professional_title,services,city,state,bio,status,owner_paused';
@@ -36,8 +36,18 @@ export async function POST(req:NextRequest){
  const services=Array.isArray(b.services)?Array.from(new Set(b.services)):[]; 
  if(action!=='pause'&&(!services.length||!services.every(isMarketplaceService)||name.length<2||name.length>100||title.length<2||title.length>100||city.length<2||city.length>100||!(/^[A-Z]{2}$/.test(state))||bio.length<20||bio.length>1200))return out({error:'Enter a public name, role, city, state, service categories and a description of at least 20 characters.'},400);
  if(action!=='pause'&&[name,title,bio,city].some(x=>/(?:https?:\/\/|\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b|<[^>]+>)/i.test(x)))return out({error:'Keep contact information and links out of public listing fields. Use the platform inbox instead.'},400);
+ if(action!=='pause'&&talentSafetyCodes({professional_name:name,primary_role:title,bio,city}).length)return out({error:'Remove unsafe content or requests for security codes or unusual payments before saving.'},422);
  try{
-  const {data,error}=await getSupabaseAdmin().rpc('save_talent_listing',{p_account:u.id,p_email:u.email,p_action:action,p_name:name,p_title:title,p_city:city,p_state:state,p_bio:bio,p_services:action==='pause'?[]:services});
+  const db=getSupabaseAdmin();
+  if(action!=='pause'){
+   const p=await db.from('talent_profiles').select(APPROVAL_FIELDS).eq('account_id',u.id).maybeSingle();
+   if(p.error)return out({error:'Unable to check Passport eligibility.'},503);
+   if(!p.data||p.data.email.trim().toLowerCase()!==u.email)return out({error:'Connect your verified Passport before saving a listing.'},403);
+   const dup=await db.from('talent_profiles').select('id').eq('email',p.data.email).neq('id',p.data.id).limit(1);
+   if(dup.error)return out({error:'Unable to verify registration.'},503);
+   if(!allowedStatus.includes(membershipStatus(p.data,true,!!dup.data?.length)))return out({error:'Your Passport is incomplete or under review. Complete setup or contact support.'},403);
+  }
+  const {data,error}=await db.rpc('save_talent_listing',{p_account:u.id,p_email:u.email,p_action:action,p_name:name,p_title:title,p_city:city,p_state:state,p_bio:bio,p_services:action==='pause'?[]:services});
   if(error){if(error.code==='23505')return out({error:'An existing provider record needs ownership reconciliation. Do not create another profile; contact marketplace support or use the owner Founding Card claim if applicable.'},409);if(error.code==='42501')return out({error:'Your listing or Passport is not eligible. Complete account setup and Passport details, or contact support if under review.'},403);if(error.code==='22023')return out({error:'Check listing details and try again.'},400);return out({error:'Unable to save the listing. Refresh before retrying.'},503)}
   return out({ok:true,id:data});
  }catch{return out({error:'Unable to save your listing.'},503)}
