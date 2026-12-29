@@ -40,8 +40,14 @@ export async function POST(req:NextRequest){
   }else checks.push('Square did not expose a comparable signature key; signed delivery will verify it');
   stage='Send a synthetic Square production webhook test';
   const result=await squareRequest(config,'/v2/webhooks/subscriptions/'+sub.id+'/test',{method:'POST',body:JSON.stringify({event_type:'payment.created'})},transport);
-  const code=result.subscription_test_result?.status_code;
-  if(code!==200)return reply({state:'needs_review',stage,checks,error:'Square did not receive HTTP 200 from the website webhook.',deliveryStatus:typeof code==='number'?code:null,squareStatus,checkoutEnabled,liveCharges:0},502);
+  const rawCode=result.subscription_test_result?.status_code;
+  const code=typeof rawCode==='number'&&Number.isInteger(rawCode)&&rawCode>=100&&rawCode<=599?rawCode:typeof rawCode==='string'&&/^[1-5][0-9]{2}$/.test(rawCode)?Number(rawCode):null;
+  if(code===null){
+   checks.push('Square accepted the synthetic test API request');
+   console.info('Square production preflight: delivery status not included; verify signed webhook log');
+   return reply({state:'awaiting_delivery_evidence',stage,checks,notice:'Square returned API success without a usable delivery status. Check the website webhook log for accepted signed delivery; this is not a confirmed delivery failure.',squareStatus,checkoutEnabled,liveCharges:0});
+  }
+  if(code!==200)return reply({state:'needs_review',stage,checks,error:'Square reported a non-200 delivery status from the website webhook.',deliveryStatus:code,squareStatus,checkoutEnabled,liveCharges:0},502);
   checks.push('Square test event reached the signed webhook endpoint and returned HTTP 200');
   return reply({state:'passed',checks,deliveryStatus:200,checkoutEnabled,liveCharges:0});
  }catch{
