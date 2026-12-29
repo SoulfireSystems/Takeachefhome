@@ -21,7 +21,7 @@ export default function SquareSandboxTest(){
  </div><SquareProductionCheck/></>
 }
 
-type ProductionResult={state?:string;stage?:string;checks?:string[];error?:string;squareStatus?:number|null;deliveryStatus?:number|null;checkoutEnabled?:boolean;liveCharges?:number};
+type ProductionResult={state?:string;stage?:string;checks?:string[];error?:string;notice?:string;squareStatus?:number|null;deliveryStatus?:number|null;checkoutEnabled?:boolean;liveCharges?:number};
 function SquareProductionCheck(){
  const [busy,setBusy]=useState(false),[result,setResult]=useState<ProductionResult|null>(null);
  async function check(){
@@ -35,10 +35,11 @@ function SquareProductionCheck(){
   <p className="mt-2 leading-6">Verify the live Square location, webhook subscription and delivery. A synthetic event only — no charge or checkout activation.</p>
   <button disabled={busy} onClick={()=>void check()} className="mt-4 rounded-lg bg-[#135DFF] px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Checking Square…':'Verify production connection'}</button>
   {result&&<div role="status" className="mt-5 space-y-3 border-t pt-4">
-   <h3 className="text-lg font-black">{result.state==='passed'?'Production webhook check passed':'Production check needs attention'}</h3>
+   <h3 className="text-lg font-black">{result.state==='passed'?'Production webhook check passed':result.state==='awaiting_delivery_evidence'?'Delivery confirmation requires log check':'Production check needs attention'}</h3>
    {result.stage&&<p>Step: {result.stage}</p>}
    {result.checks?.map((v,i)=><p key={i} className="text-green-800">✓ {v}</p>)}
    {result.error&&<p className="text-red-800">{result.error}</p>}
+   {result.notice&&<p>{result.notice}</p>}
    {typeof result.squareStatus==='number'&&<p>Square API status: {result.squareStatus}</p>}
    {typeof result.deliveryStatus==='number'&&<p>Website webhook response: HTTP {result.deliveryStatus}</p>}
    {typeof result.checkoutEnabled==='boolean'&&<p>Live checkout: {result.checkoutEnabled?'enabled':'disabled'}</p>}
