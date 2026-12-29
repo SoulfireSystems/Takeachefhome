@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-server';
 
 import {galleryPhotos,ownedPhoto} from '@/lib/talent-media';
 import { verifiedNativeAccount } from '@/lib/native-account';
-import {talentSafetyCodes,membershipStatus,APPROVAL_FIELDS} from '@/lib/talent-approval';
+import {talentSafetyCodes,membershipStatus} from '@/lib/talent-approval';
 import {canModerateTalent,moderationStatus,REMOVED_TALENT_STATUS} from '@/lib/talent-moderation';
 export const dynamic='force-dynamic';
 export async function GET(req: NextRequest) {
@@ -43,7 +43,7 @@ export async function PATCH(req:NextRequest){
   try{body=await req.json()}catch{return out({error:'Invalid request.'},400);}
   if(!body||typeof body.talent_id!=='string'||body.talent_id.length>80||typeof body.expected_status!=='string'||!['remove','restore','clear_review'].includes(String(body.action)))return out({error:'Invalid moderation action.'},400);
   const db=getSupabaseAdmin();
-  const {data:record,error}=await db.from('talent_profiles').select(APPROVAL_FIELDS+',talent_id,updated_at').eq('talent_id',body.talent_id).maybeSingle();
+  const {data:record,error}=await db.from('talent_profiles').select('id,email,account_id,application_status,first_name,last_name,phone,city,state,zip,primary_role,talent_categories,opportunity_types,availability,communications_consent,professional_name,bio,secondary_roles,skills,certifications,cuisine_specialties,work_background,talent_id,updated_at').eq('talent_id',body.talent_id).maybeSingle();
   if(error||!record)return out({error:'Talent profile unavailable.'},404);
   if(!canModerateTalent(record,owner.id))return out({error:'The owner and founding profile cannot be removed.'},403);
   if(record.application_status!==body.expected_status)return out({error:'The profile changed. Refresh and try again.'},409);
