@@ -30,6 +30,6 @@ export function talentSafetyCodes(p:Record<string,unknown>):string[]{
  const links=text.match(/(?:https?:\/\/|www\.)[^\s<>"']+/g)||[];
  if(links.length>8)codes.add('LINK_FLOOD');
  for(const link of links){try{const u=new URL(link.startsWith('www.')?'https://'+link:link);if(u.username||u.password||u.protocol!=='https:')codes.add('UNSAFE_LINK');if(/^(?:localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[|172\.(?:1[6-9]|2\d|3[01])\.)/.test(u.hostname))codes.add('PRIVATE_NETWORK_LINK');}catch{codes.add('UNSAFE_LINK');}}
- return [...codes];
+ return Array.from(codes);
 }
 export const validTalentEmail=(email:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
