@@ -3,7 +3,7 @@ export type ServiceArea={city:string;state:string};
 export const MAX_SERVICE_AREAS=25;
 export function cleanServiceArea(city:unknown,state:unknown):ServiceArea|null{
  const name=typeof city==='string'?city.trim().replace(/\s+/g,' '):'',region=typeof state==='string'?state.trim().toUpperCase():'';
- return name.length>=2&&name.length<=100&&/^\p{L}[\p{L} .'-]*$/u.test(name)&&Object.prototype.hasOwnProperty.call(STATE_NAMES,region)?{city:name,state:region}:null;
+ return name.length>=2&&name.length<=100&&new RegExp("^\\p{L}[\\p{L} .'-]*$",'u').test(name)&&Object.prototype.hasOwnProperty.call(STATE_NAMES,region)?{city:name,state:region}:null;
 }
 export function normalizeServiceAreas(value:unknown):ServiceArea[]|null{
  if(!Array.isArray(value)||value.length>MAX_SERVICE_AREAS)return null;
