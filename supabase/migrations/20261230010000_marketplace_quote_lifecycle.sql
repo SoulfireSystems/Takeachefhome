@@ -41,7 +41,7 @@ begin
    if p_actor is distinct from r.customer_id then raise exception 'Customer only' using errcode='42501';end if;
    select * into q from public.marketplace_quotes where id=p_quote and conversation_id=p_conversation for update;
    if not found then raise exception 'Quote unavailable' using errcode='42501';end if;
-   if q.status=case when p_action='accept' then 'accepted' else 'declined' end then return q.id;end if;
+   if q.status=(case when p_action='accept' then 'accepted' else 'declined' end) then return q.id;end if;
    if q.status<>'pending' then raise exception 'Quote already decided' using errcode='22023';end if;
    update public.marketplace_quotes set status=case when p_action='accept' then 'accepted' else 'declined' end,decided_at=now() where id=q.id returning * into q;
    msg:=case when p_action='accept' then 'Quote accepted — confirm final arrangements with the professional. No service payment was processed.' else 'Quote declined.' end;
