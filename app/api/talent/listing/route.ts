@@ -2,11 +2,10 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {isMarketplaceService} from '@/lib/marketplace-services';
-import {membershipStatus,APPROVAL_FIELDS,talentSafetyCodes} from '@/lib/talent-approval';
+import {marketplaceListingEligible,APPROVAL_FIELDS,talentSafetyCodes} from '@/lib/talent-approval';
 export const dynamic='force-dynamic';
 const out=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 const listingFields='id,card_number,display_name,professional_title,services,city,state,bio,status,owner_paused';
-const allowedStatus=['ACTIVE','APPROVED','AVAILABLE NOW','MATCHED','BOOKED'];
 export async function GET(){
  const u=await verifiedNativeAccount();if(!u)return out({error:'Sign in with your connected account to manage your listing.'},401);
  const db=getSupabaseAdmin();
@@ -21,8 +20,8 @@ export async function GET(){
    db.from('talent_profiles').select('id').eq('email',p.email).neq('id',p.id).limit(1)
   ]);
   if(listing.error||legacy.error||duplicates.error)return out({error:'Unable to load your listing.'},503);
-  const eligible=allowedStatus.includes(membershipStatus(p,true,!!duplicates.data?.length));
-  return out({listing:listing.data,legacy:legacy.data||[],eligible,passport:{name:p.professional_name||[p.first_name,p.last_name].filter(Boolean).join(' '),title:p.primary_role,city:p.city,state:p.state},status:p.application_status});
+  const eligible=marketplaceListingEligible(p,true,!!duplicates.data?.length);
+  return out({listing:listing.data,legacy:legacy.data||[],eligible,passport:{name:p.professional_name||[p.first_name,p.last_name].filter(Boolean).join(' '),title:p.primary_role,city:p.city,state:p.state,bio:p.bio||''},status:p.application_status});
  }catch{return out({error:'Unable to open listing management.'},503)}
 }
 export async function POST(req:NextRequest){
@@ -45,10 +44,10 @@ export async function POST(req:NextRequest){
    if(!p.data||p.data.email.trim().toLowerCase()!==u.email)return out({error:'Connect your verified Passport before saving a listing.'},403);
    const dup=await db.from('talent_profiles').select('id').eq('email',p.data.email).neq('id',p.data.id).limit(1);
    if(dup.error)return out({error:'Unable to verify registration.'},503);
-   if(!allowedStatus.includes(membershipStatus(p.data,true,!!dup.data?.length)))return out({error:'Your Passport is incomplete or under review. Complete setup or contact support.'},403);
+   if(!marketplaceListingEligible(p.data,true,!!dup.data?.length))return out({error:'Your basic Passport is not ready or is under review. Check your account details or contact support.'},403);
   }
   const {data,error}=await db.rpc('save_talent_listing',{p_account:u.id,p_email:u.email,p_action:action,p_name:name,p_title:title,p_city:city,p_state:state,p_bio:bio,p_services:action==='pause'?[]:services});
-  if(error){if(error.code==='23505')return out({error:'An existing provider record needs ownership reconciliation. Do not create another profile; contact marketplace support or use the owner Founding Card claim if applicable.'},409);if(error.code==='42501')return out({error:'Your listing or Passport is not eligible. Complete account setup and Passport details, or contact support if under review.'},403);if(error.code==='22023')return out({error:'Check listing details and try again.'},400);return out({error:'Unable to save the listing. Refresh before retrying.'},503)}
+  if(error){if(error.code==='23505')return out({error:'An existing provider record needs ownership reconciliation. Do not create another profile; contact marketplace support or use the owner Founding Card claim if applicable.'},409);if(error.code==='42501')return out({error:'Your listing is not eligible. Confirm your basic Passport details or contact support if under review.'},403);if(error.code==='22023')return out({error:'Check listing details and try again.'},400);return out({error:'Unable to save the listing. Refresh before retrying.'},503)}
   return out({ok:true,id:data});
  }catch{return out({error:'Unable to save your listing.'},503)}
 }

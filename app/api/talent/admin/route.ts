@@ -30,7 +30,12 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: 'Unable to load talent.' }, { status: 500 });
-  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,safety_codes:talentSafetyCodes(record),can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
+  const linkedIds=Array.from(new Set((data||[]).flatMap(row=>row.account_id?[row.account_id]:[])));
+  const batches=await Promise.all(Array.from({length:Math.ceil(linkedIds.length/75)},(_,i)=>supabase.from('provider_profiles').select('id,account_id,status,owner_paused').in('account_id',linkedIds.slice(i*75,(i+1)*75))));
+  if(batches.some(b=>b.error))return NextResponse.json({error:'Unable to load listing status.'},{status:503,headers:{'Cache-Control':'private, no-store'}});
+  const listings=batches.flatMap(b=>b.data||[]);
+  const roster=(accountId:string|null)=>{const own=listings.filter(p=>p.account_id===accountId);return own.some(p=>p.status==='active'&&!p.owner_paused)?'published':own.length?'not published':'no listing';};
+  return NextResponse.json({ talent: (data || []).map(({id,headshot_url,portfolio_urls,account_id,...record})=>({...record,account_connected:!!account_id,roster_status:record.application_status==='REMOVED'?'removed':roster(account_id),safety_codes:talentSafetyCodes(record),can_moderate:!!account?.isMasterAdmin&&canModerateTalent({talent_id:record.talent_id,account_id},account.id)&&!['MATCHED','BOOKED'].includes(record.application_status),has_portrait:ownedPhoto(headshot_url,id,'headshot')||typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url),brand_portrait:typeof headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(headshot_url)?headshot_url:null,portfolio_count:galleryPhotos(portfolio_urls,id).length})) },{headers:{'Cache-Control':'private, no-store'}});
 }
 
 export async function PATCH(req:NextRequest){
