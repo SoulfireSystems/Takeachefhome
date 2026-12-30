@@ -1,3 +1,4 @@
+import {STATE_NAMES} from '@/lib/talent-data';
 export const MARKETPLACE_SERVICES = [["private-chef","Private Chefs","Private dinner or personal chef","City, date, guest count, budget and dietary needs…"],["catering","Catering","Wedding, corporate or event catering","City, date, guest count, meal style and budget…"],["meal-prep","Meal Prep","Weekly meal preparation","City, number of meals, dietary needs and schedule…"],["food-truck","Food Trucks","Food truck for an event","City, date, service window, attendance and budget…"],["experience","Experiences","Culinary experience","City, date, group size and type of experience…"],["class","Cooking Classes","Cooking class or workshop","City, date, participants, skill level and topic…"],["event-staffing","Hospitality & Event Services","Event service or hospitality support","City, date, service needs, team size and budget…"],["culinary-business","Culinary & Business Support","Culinary professional or business service","City, scope, timeline, deliverables and budget…"]] as const;
 export type MarketplaceService = typeof MARKETPLACE_SERVICES[number][0];
 export function isMarketplaceService(value:unknown):value is MarketplaceService {return MARKETPLACE_SERVICES.some(([id])=>id===value);}
@@ -23,3 +24,6 @@ export function quoteBody(amount:unknown,terms:unknown){
  if(!Number.isSafeInteger(cents)||cents<1)return null;
  return 'QUOTE — USD '+(cents/100).toFixed(2)+'\n'+terms.trim();
 }
+
+export const SERVICE_SCOPE:Record<MarketplaceService,string>= {'private-chef':'Guest count and meal style','catering':'Attendance, service style and venue','meal-prep':'Meals per week and dietary needs','food-truck':'Attendance and service window','experience':'Group size and experience type','class':'Participants and class topic','event-staffing':'Staff roles, number and hours','culinary-business':'Project scope and deliverables'};
+export function requestLocation(body:Record<string,unknown>){const city=typeof body.service_city==='string'?body.service_city.trim().replace(/\s+/g,' '):'',state=typeof body.service_state==='string'?body.service_state.toUpperCase().trim():'';return city.length>=2&&city.length<=100&&Object.prototype.hasOwnProperty.call(STATE_NAMES,state)?{service_city:city,service_state:state}:null;}

@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
-import {idOk,marketplaceRequestFields,quoteBody} from '@/lib/chef-request-workspace';
+import {idOk,marketplaceRequestFields,quoteBody,requestLocation} from '@/lib/chef-request-workspace';
 import {beginConnectionCheckout,confirmConnectionCheckout,connectionCheckoutEnabled,canReconcile,ConnectionCheckoutError} from '@/lib/square-connection-checkout';
 export const dynamic='force-dynamic';
 const out=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -12,7 +12,7 @@ export async function GET(){
  try{
   const supabase=db();
   const [requests,provider,talent,options]=await Promise.all([
-   supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+   supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
    supabase.from('provider_profiles').select('id,display_name,card_name').eq('account_id',user.id).eq('status','active').eq('owner_paused',false).limit(30),
    supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle(),
    supabase.rpc('marketplace_connection_options',{p_customer:user.id})
@@ -28,7 +28,7 @@ export async function GET(){
   const customerRows=clientMembers.data||[],providerRows=providerMembers.data||[];
   const reqIds=Array.from(new Set(providerRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...providerRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
   const [received,conversations,messages,names]=await Promise.all([
-   reqIds.length?supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at').in('id',reqIds):Promise.resolve({data:[],error:null}),
+   reqIds.length?supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').in('id',reqIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_conversations').select('id,customer_blocked,provider_blocked').in('id',convIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',convIds).order('created_at',{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
    publicIds.length?supabase.from('provider_profiles').select('id,card_name,display_name').in('id',publicIds):Promise.resolve({data:[],error:null})
@@ -37,7 +37,7 @@ export async function GET(){
   const redact=(conversation:string)=>(messages.data||[]).filter(m=>m.conversation_id===conversation).reverse().map(({sender_id,...m})=>({...m,mine:sender_id===user.id}));
   const blocked=(id:string)=>(conversations.data||[]).some(c=>c.id===id&&(c.customer_blocked||c.provider_blocked));
   const byRequest=new Map<string,{remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]}>((options.data||[]).map((o:{request_id:string;remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]})=>[o.request_id,o]));
-  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],purchases:(purchases.data||[]).filter(p=>p.request_id===r.id),connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:connectionCheckoutEnabled(),canReconcile:canReconcile()});
+  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],purchases:(purchases.data||[]).filter(p=>p.request_id===r.id),connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:connectionCheckoutEnabled(),canReconcile:canReconcile()});
  }catch(e){if(e instanceof ConnectionCheckoutError)return out({error:e.message},e.status);return out({error:'Workspace temporarily unavailable. If payment was attempted, retry the same saved checkout.'},503);}
 }
 
@@ -48,11 +48,11 @@ export async function POST(req:NextRequest){
  const supabase=db();
  try{
   if(body.action==='save-request'){
-   const fields=marketplaceRequestFields(body);if(!fields)return out({error:'Choose a service category and enter a short title and at least 10 characters of request details.'},400);
+   const fields=marketplaceRequestFields(body),location=requestLocation(body);if(!location)return out({error:'Enter the city and state where the service is needed.'},400);if(!fields)return out({error:'Choose a service category and enter a short title and at least 10 characters of request details.'},400);
    const recent=await supabase.from('chef_connection_requests').select('id',{count:'exact',head:true}).eq('customer_id',user.id).gte('created_at',new Date(Date.now()-86400000).toISOString());
    if(recent.error)return out({error:'Unable to save request.'},503);
    if((recent.count||0)>=10)return out({error:'Daily request limit reached. Try again tomorrow.'},429);
-   const saved=await supabase.from('chef_connection_requests').insert({...fields,customer_id:user.id}).select('id,category,subject,details,status,created_at').single();
+   const saved=await supabase.from('chef_connection_requests').insert({...fields,...location,preferred_provider_id:idOk(body.preferred_provider_id)?body.preferred_provider_id:null,customer_id:user.id}).select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').single();
    if(saved.error)return out({error:'Unable to save request.'},503);
    return out({ok:true,request:saved.data},201);
   }
@@ -71,6 +71,12 @@ export async function POST(req:NextRequest){
    const result=allocated.data?.[0];if(!result)return out({error:'Unable to connect.'},503);
    if(result.result==='purchase_required')return out({error:'No paid connection credits remain.'},409);
    return out({ok:true,result:result.result,remaining:result.remaining,conversation_id:result.conversation_id});
+  }
+  if(body.action==='send-message'){
+   if(!idOk(body.conversation_id)||typeof body.message!=='string'||body.message.trim().length<1||body.message.trim().length>2000)return out({error:'Enter a message of up to 2,000 characters.'},400);
+   const sent=await supabase.rpc('send_marketplace_message',{p_sender:user.id,p_conversation:body.conversation_id,p_body:body.message});
+   if(sent.error)return out({error:sent.error.code==='22023'?'Please wait before sending again.':sent.error.code==='42501'?'Conversation is not available.':'Unable to send message.'},sent.error.code==='22023'?429:sent.error.code==='42501'?403:503);
+   return out({ok:true},201);
   }
   if(body.action==='send-quote'){
    if(!idOk(body.conversation_id))return out({error:'Invalid conversation.'},400);
