@@ -12,6 +12,11 @@ export function membershipStatus(p:Record<string,unknown>, verifiedOwner:boolean
  return 'ACTIVE';
 }
 
+// Public service listings are independent of job/shift preferences.
+const listingStatuses=new Set(['NEW','PROFILE INCOMPLETE','READY FOR REVIEW','ACTIVE','APPROVED','AVAILABLE NOW','MATCHED','BOOKED']);
+export function marketplaceListingEligible(p:Record<string,unknown>,verifiedOwner:boolean,duplicate:boolean):boolean{
+ return verifiedOwner&&!duplicate&&listingStatuses.has(String(p.application_status||''))&&talentSafetyCodes(p).length===0&&[p.first_name,p.last_name,p.city,p.primary_role].every(present)&&typeof p.state==='string'&&/^[A-Z]{2}$/i.test(p.state)&&choices(p.talent_categories)&&p.communications_consent===true;
+}
 // Deterministic submission safety; this is not identity verification or a fraud finding.
 // Apply the existing marketplace safety template to the native Talent entry point.
 // Do not use names, demographic traits, nationality, disability, location, provider,
