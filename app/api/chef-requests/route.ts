@@ -12,7 +12,7 @@ export async function GET(){
  try{
   const supabase=db();
   const [requests,provider,talent,options]=await Promise.all([
-   supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+   supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id,close_reason,closed_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
    supabase.from('provider_profiles').select('id,display_name,card_name').eq('account_id',user.id).eq('status','active').eq('owner_paused',false).limit(30),
    supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle(),
    supabase.rpc('marketplace_connection_options',{p_customer:user.id})
@@ -27,17 +27,19 @@ export async function GET(){
   if(clientMembers.error||providerMembers.error||purchases.error)return out({error:'Unable to load connections.'},503);
   const customerRows=clientMembers.data||[],providerRows=providerMembers.data||[];
   const reqIds=Array.from(new Set(providerRows.map(x=>x.request_id))),convIds=Array.from(new Set([...customerRows,...providerRows].map(x=>x.conversation_id))),publicIds=Array.from(new Set(customerRows.map(x=>x.provider_id)));
-  const [received,conversations,messages,names]=await Promise.all([
-   reqIds.length?supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').in('id',reqIds):Promise.resolve({data:[],error:null}),
+  const [received,conversations,messages,names,quotes]=await Promise.all([
+   reqIds.length?supabase.from('chef_connection_requests').select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id,close_reason,closed_at').in('id',reqIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_conversations').select('id,customer_blocked,provider_blocked').in('id',convIds):Promise.resolve({data:[],error:null}),
    convIds.length?supabase.from('account_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',convIds).order('created_at',{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
-   publicIds.length?supabase.from('provider_profiles').select('id,card_name,display_name').in('id',publicIds):Promise.resolve({data:[],error:null})
+   publicIds.length?supabase.from('provider_profiles').select('id,card_name,display_name').in('id',publicIds):Promise.resolve({data:[],error:null}),
+   convIds.length?supabase.from('marketplace_quotes').select('id,conversation_id,amount_cents,currency,terms,status,created_at,decided_at').in('conversation_id',convIds).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null})
   ]);
-  if(received.error||conversations.error||messages.error||names.error)return out({error:'Unable to load conversations.'},503);
+  if(received.error||conversations.error||messages.error||names.error||quotes.error)return out({error:'Unable to load conversations.'},503);
+  const quotesFor=(id:string)=>(quotes.data||[]).filter(q=>q.conversation_id===id);
   const redact=(conversation:string)=>(messages.data||[]).filter(m=>m.conversation_id===conversation).reverse().map(({sender_id,...m})=>({...m,mine:sender_id===user.id}));
   const blocked=(id:string)=>(conversations.data||[]).some(c=>c.id===id&&(c.customer_blocked||c.provider_blocked));
   const byRequest=new Map<string,{remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]}>((options.data||[]).map((o:{request_id:string;remaining:number;candidates:{id:string;name:string;city:string|null;state:string|null}[]})=>[o.request_id,o]));
-  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],purchases:(purchases.data||[]).filter(p=>p.request_id===r.id),connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:connectionCheckoutEnabled(),canReconcile:canReconcile()});
+  return out({requests:owned.map(r=>({...r,remaining:byRequest.get(r.id)?.remaining??0,candidates:byRequest.get(r.id)?.candidates??[],purchases:(purchases.data||[]).filter(p=>p.request_id===r.id),connections:customerRows.filter(m=>m.request_id===r.id).map(m=>({id:m.conversation_id,name:(names.data||[]).find(p=>p.id===m.provider_id)?.card_name||(names.data||[]).find(p=>p.id===m.provider_id)?.display_name||'Culinary professional',blocked:blocked(m.conversation_id),quotes:quotesFor(m.conversation_id),messages:redact(m.conversation_id)}))})),inbox:providerRows.map(m=>({id:m.conversation_id,request:(received.data||[]).find(r=>r.id===m.request_id),blocked:blocked(m.conversation_id),quotes:quotesFor(m.conversation_id),messages:redact(m.conversation_id)})).filter(m=>m.request),providerReady:providerIds.length>0,checkoutEnabled:connectionCheckoutEnabled(),canReconcile:canReconcile()});
  }catch(e){if(e instanceof ConnectionCheckoutError)return out({error:e.message},e.status);return out({error:'Workspace temporarily unavailable. If payment was attempted, retry the same saved checkout.'},503);}
 }
 
@@ -52,7 +54,7 @@ export async function POST(req:NextRequest){
    const recent=await supabase.from('chef_connection_requests').select('id',{count:'exact',head:true}).eq('customer_id',user.id).gte('created_at',new Date(Date.now()-86400000).toISOString());
    if(recent.error)return out({error:'Unable to save request.'},503);
    if((recent.count||0)>=10)return out({error:'Daily request limit reached. Try again tomorrow.'},429);
-   const saved=await supabase.from('chef_connection_requests').insert({...fields,...location,preferred_provider_id:idOk(body.preferred_provider_id)?body.preferred_provider_id:null,customer_id:user.id}).select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id').single();
+   const saved=await supabase.from('chef_connection_requests').insert({...fields,...location,preferred_provider_id:idOk(body.preferred_provider_id)?body.preferred_provider_id:null,customer_id:user.id}).select('id,category,subject,details,status,created_at,service_city,service_state,preferred_provider_id,close_reason,closed_at').single();
    if(saved.error)return out({error:'Unable to save request.'},503);
    return out({ok:true,request:saved.data},201);
   }
@@ -78,29 +80,23 @@ export async function POST(req:NextRequest){
    if(sent.error)return out({error:sent.error.code==='22023'?'Please wait before sending again.':sent.error.code==='42501'?'Conversation is not available.':'Unable to send message.'},sent.error.code==='22023'?429:sent.error.code==='42501'?403:503);
    return out({ok:true},201);
   }
-  if(body.action==='send-quote'){
+  if(body.action==='send-quote'||body.action==='accept-quote'||body.action==='decline-quote'){
    if(!idOk(body.conversation_id))return out({error:'Invalid conversation.'},400);
-   const message=quoteBody(body.amount,body.terms);if(!message)return out({error:'Enter a positive USD price and quote details.'},400);
-   const [member,conv,talent]=await Promise.all([
-    supabase.from('chef_connection_members').select('request_id,purchase_id,provider_id,conversation_id').eq('conversation_id',body.conversation_id).maybeSingle(),
-    supabase.from('account_conversations').select('id,provider_id,customer_blocked,provider_blocked').eq('id',body.conversation_id).maybeSingle(),
-    supabase.from('talent_profiles').select('application_status').eq('account_id',user.id).maybeSingle()
-   ]);
-   if(member.error||conv.error||talent.error)return out({error:'Unable to verify conversation.'},503);
-   if(!member.data||!conv.data||conv.data.provider_id!==member.data.provider_id||conv.data.customer_blocked||conv.data.provider_blocked||talent.data?.application_status==='REMOVED')return out({error:'Conversation unavailable.'},403);
-   const [provider,purchase,request]=await Promise.all([
-    supabase.from('provider_profiles').select('id').eq('id',member.data.provider_id).eq('account_id',user.id).eq('status','active').eq('owner_paused',false).maybeSingle(),
-    supabase.from('chef_connection_purchases').select('id').eq('id',member.data.purchase_id).eq('request_id',member.data.request_id).eq('status','paid').maybeSingle(),
-    supabase.from('chef_connection_requests').select('id').eq('id',member.data.request_id).eq('status','open').maybeSingle()
-   ]);
-   if(provider.error||purchase.error||request.error)return out({error:'Unable to verify quote eligibility.'},503);
-   if(!provider.data||!purchase.data||!request.data)return out({error:'This quote cannot be sent.'},403);
-   const latest=await supabase.from('account_messages').select('id').eq('conversation_id',body.conversation_id).eq('sender_id',user.id).gte('created_at',new Date(Date.now()-15000).toISOString()).limit(1);
-   if(latest.error)return out({error:'Unable to send quote.'},503);
-   if(latest.data?.length)return out({error:'Please wait before submitting another quote.'},429);
-   const result=await supabase.from('account_messages').insert({conversation_id:body.conversation_id,sender_id:user.id,body:message}).select('id').single();
-   if(result.error)return out({error:'Unable to send quote.'},503);
-   return out({ok:true},201);
+   const sending=body.action==='send-quote';
+   const action=sending?'send':body.action==='accept-quote'?'accept':'decline';
+   if(sending&&!quoteBody(body.amount,body.terms))return out({error:'Enter a positive USD price and quote details.'},400);
+   if(!sending&&!idOk(body.quote_id))return out({error:'Invalid quote.'},400);
+   const [whole,fraction='']=sending?String(body.amount).split('.'):['0',''];
+   const amount=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+   const result=await supabase.rpc('marketplace_quote_action',{p_actor:user.id,p_conversation:body.conversation_id,p_action:action,p_amount:sending?amount:null,p_terms:sending?body.terms:null,p_quote:sending?null:body.quote_id});
+   if(result.error)return out({error:result.error.code==='42501'?'Quote or connection unavailable.':result.error.code==='22023'?'This quote cannot be changed now. Refresh and check its status.':'Unable to save quote.'},result.error.code==='42501'?403:result.error.code==='22023'?409:503);
+   return out({ok:true,quote_id:result.data},sending?201:200);
+  }
+  if(body.action==='close-request'){
+   if(!idOk(body.request_id)||(body.reason!=='completed'&&body.reason!=='cancelled'))return out({error:'Invalid request closure.'},400);
+   const result=await supabase.rpc('close_marketplace_request',{p_customer:user.id,p_request:body.request_id,p_reason:body.reason});
+   if(result.error)return out({error:result.error.code==='42501'?'Request unavailable.':result.error.code==='22023'?'Resolve any pending payment or accept a quote before marking completed.':'Unable to close request.'},result.error.code==='42501'?403:result.error.code==='22023'?409:503);
+   return out({ok:true});
   }
   return out({error:'Unknown workspace action.'},400);
  }catch{return out({error:'Workspace temporarily unavailable.'},503);}
