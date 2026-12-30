@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState,FormEvent} from 'react';
+import ServiceAreaEditor from '@/components/service-area-editor';
 import SiteBrand from '@/components/site-brand';
 import {MARKETPLACE_SERVICES} from '@/lib/marketplace-services';
 import {STATE_NAMES} from '@/lib/talent-data';
@@ -40,6 +41,7 @@ export default function TalentListing(){
  </form>}
  {desk.listing?.owner_paused&&<p className="rounded-xl bg-white p-4">This listing has been restricted by marketplace administration. Contact support for review.</p>}
  </section>}
+ <ServiceAreaEditor key={desk?.listing?.id||'existing'}/>
  <div className="mt-6 rounded-xl border border-slate-300 bg-white p-5"><h2 className="font-bold">Looking for employment or shifts?</h2><p className="mt-2 text-sm">You do not need a public service listing to apply for work on the Opportunity Board.</p><a className="mt-3 inline-block font-bold text-[#135DFF]" href="/talent/board">Browse work opportunities →</a></div>
  <nav className="mt-6 flex flex-wrap gap-4 text-sm font-bold text-[#135DFF]"><a href="/marketplace-requests?view=inbox">Opportunity inbox</a><a href="/providers">Browse The Roster</a><a href="/rules">Marketplace rules & support</a></nav></section></main>
 }

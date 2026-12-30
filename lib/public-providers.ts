@@ -1,4 +1,5 @@
 // Public read model: only the fields intentionally part of the existing provider card.
+import {type ServiceArea,areaLabel} from './service-areas';
 import { getSupabaseAdmin } from './supabase-server';
 
 export const services: Record<string,string> = {
@@ -8,11 +9,11 @@ export const services: Record<string,string> = {
 export type PublicProvider = {
  id:string; card_number:number|null; card_name:string|null; display_name:string;
  professional_title:string|null; professional_type:string; services:string[];
- city:string; state:string; bio:string|null; cuisine_style:string|null;
+ city:string; state:string; service_areas:ServiceArea[]; bio:string|null; cuisine_style:string|null;
  starting_price:number|null; years_experience:number|null; profile_image_url:string|null;
  career_highlights:string[]|null; specialties:string[]|null; credentials:string[]|null; markets_worked:string[]|null;
 };
-const fields='id,card_number,card_name,display_name,professional_title,professional_type,services,city,state,bio,cuisine_style,starting_price,years_experience,profile_image_url,career_highlights,specialties,credentials,markets_worked';
+const fields='id,card_number,card_name,display_name,professional_title,professional_type,services,city,state,bio,cuisine_style,starting_price,years_experience,profile_image_url,career_highlights,specialties,credentials,markets_worked,service_areas';
 export function publicProviderName(p:PublicProvider){return p.card_name||p.display_name;}
 export function publicProviderImage(p:PublicProvider){
  const url=p.profile_image_url||'';
@@ -40,6 +41,6 @@ export function providerFeed(department:string, config:{services?:string[];allPr
  return rows.flatMap(p=>{
   const tags=(p.services||[]).flatMap(s=>deptTags[s]||[services[s]||s]);
   if(!config.allProviders&&!((p.services||[]).includes(departmentCodes[department])||tags.some(tag=>targets.has(tag.toLowerCase()))))return [];
-  return [{id:p.id,kind:'provider',title:publicProviderName(p),city:p.city,state:p.state,country:'United States',location:[p.city,p.state].filter(Boolean).join(', '),areas:'',tags:config.allProviders?tags:tags.filter(t=>targets.has(t.toLowerCase())||t===services[departmentCodes[department]]),description:(p.bio||'').slice(0,240),specialty:p.cuisine_style||p.professional_title||'',photo:'',imageUrl:publicProviderImage(p).startsWith('/brand/')?publicProviderImage(p):'',url:'/providers/'+p.id}];
+  return [{id:p.id,kind:'provider',title:publicProviderName(p),city:p.city,state:p.state,country:'United States',location:[p.city,p.state].filter(Boolean).join(', '),areas:(p.service_areas||[]).map(areaLabel).join('; '),tags:config.allProviders?tags:tags.filter(t=>targets.has(t.toLowerCase())||t===services[departmentCodes[department]]),description:(p.bio||'').slice(0,240),specialty:p.cuisine_style||p.professional_title||'',photo:'',imageUrl:publicProviderImage(p).startsWith('/brand/')?publicProviderImage(p):'',url:'/providers/'+p.id}];
  });
 }
