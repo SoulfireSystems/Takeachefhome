@@ -7,6 +7,8 @@ const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-(?:[0-9a-
 export async function GET(){
  const a=await verifiedNativeAccount();if(!a)return reply({error:'Sign in to manage your openings.'},401);
  const db=getSupabaseAdmin();
+ const {data:profile,error:pe}=await db.from('talent_profiles').select('application_status').eq('account_id',a.id).maybeSingle();
+ if(pe||profile&&['REMOVED','REVIEWING','PAUSED','REJECTED','INACTIVE'].includes(profile.application_status))return reply({error:'Account unavailable.'},403);
  const {data:openings,error}=await db.from('talent_opportunities').select('id,role,opportunity_type,company_name,city,state,work_date,status,workers_needed,created_at,expires_at').eq('employer_account_id',a.id).eq('marketplace_lane','general').order('created_at',{ascending:false}).limit(100);
  if(error)return reply({error:'Unable to load openings.'},503);
  const ids=(openings||[]).map(o=>o.id);

@@ -7,13 +7,13 @@ const norm=v=>String(v??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
 const make=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
 const route=v=>v.startsWith('/')?base+v:v;
-const safeNative=l=>typeof l==='string'&&(/^\/providers\/[A-Za-z0-9_-]{1,100}$/.test(l)||l==='/prep-your-shift/capacity'||/^\/talent\?view=detail&shift=[A-Za-z0-9_-]{1,100}$/.test(l));
+const safeNative=l=>typeof l==='string'&&(/^\/providers\/[A-Za-z0-9_-]{1,100}$/.test(l)||l==='/prep-your-shift/capacity'||l==='/talent/board'||/^\/talent\?view=detail&shift=[A-Za-z0-9_-]{1,100}$/.test(l));
 function matches(listing,filters){
  const terms=(val,haystack)=>norm(val).split(' ').filter(Boolean).every(w=>norm(haystack).includes(w));
  if(!terms(filters.query,[listing.title,listing.specialty,listing.description,...(listing.tags||[])].join(' ')))return false;
  if(!terms(filters.location,[listing.city,listing.state,listing.country,listing.location,listing.areas].join(' ')))return false;
  if(filters.category&&!(listing.tags||[]).includes(filters.category))return false;
- if(filters.pay&&!(listing.rate>=Number(filters.pay)))return false;
+ if(filters.pay&&!(listing.payType==='hourly'&&listing.rate>=Number(filters.pay)))return false;
  if(filters.date&&(!listing.date||listing.date!==filters.date))return false;
  return true;
 }
@@ -54,11 +54,11 @@ function card(l){
   const pic=document.createElement('img');pic.src=base+'/api/files?id='+encodeURIComponent(l.photo);pic.alt=cut(l.title,100);pic.loading='lazy';pic.onerror=()=>pic.remove();top.append(pic);
  }
  const title=make('div');title.append(make('p',l.kind==='shift'?'Open shift':l.kind==='partner'?'Published prep partner':'Published service profile','listing-kind'),make('h3',cut(l.title,180)),make('p',l.location||'Service area not specified','fine'));top.append(title);el.append(top);
- if(l.kind==='shift')el.append(make('p',money(l.rate)+' / hour · '+l.spots+' open '+(l.spots===1?'spot':'spots'),'listing-rate'),make('p',l.date+(l.hours?' · '+l.hours+' paid hours (posted)':''),'fine'));
+ if(l.kind==='shift')el.append(make('p',(l.rate!=null?money(l.rate)+(l.rateMax!=null&&l.rateMax!==l.rate?' – '+money(l.rateMax):'')+' / '+(l.payType||'posted rate'):'Pay details in listing')+' · '+l.spots+' '+(l.spots===1?'position':'positions'),'listing-rate'),make('p',l.date+(l.hours?' · '+l.hours+' paid hours (posted)':''),'fine'));
  if(l.description&&l.kind!=='shift')el.append(make('p',cut(l.description,240),'listing-desc'));
  if(l.specialty)el.append(make('p',cut(l.specialty,180),'fine'));
  const tags=make('div','','tags');[...(l.tags||[]),...(l.methods||[])].slice(0,5).forEach(t=>tags.append(make('span',cut(t,70))));el.append(tags);
- if(safeNative(l.url))el.append(makeLink(l.url,l.kind==='shift'?'View shift & apply':l.kind==='partner'?'Open partner directory':'View profile','button light'));
+ if(safeNative(l.url))el.append(makeLink(l.url,l.kind==='shift'?'View opening & apply':l.kind==='partner'?'Open partner directory':'View profile','button light'));
  return el;
 }
 function render(){
