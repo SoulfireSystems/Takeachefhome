@@ -1,6 +1,6 @@
 // Native GitHub front door and Talent. Remaining legacy marketplace workflows stay routed until migrated.
 const MARKETPLACE_ORIGIN='https://prep-your-shift.ggg398.chatgpt.site';
-const pageRoutes=['/brunch','/weddings','/corporate','/my-request','/paid-request','/customer-dashboard','/provider-dashboard','/states','/cities','/state/:path*','/city/:path*','/international','/destinations','/destination/:path*','/admin','/lead-desk','/privacy','/terms','/how-it-works','/prep-your-shift','/prep-your-shift/order','/prep-your-shift/partner','/prep-your-shift/capacity','/prep-your-shift/orders','/prep-your-shift/specs','/prep-your-shift/desk'];
+const pageRoutes=['/brunch','/weddings','/corporate','/my-request','/paid-request','/customer-dashboard','/provider-dashboard','/states','/cities','/state/:path*','/city/:path*','/international','/destinations','/destination/:path*','/admin','/lead-desk','/privacy','/terms','/how-it-works'];
 const apiRoutes=['/api/account','/api/exchange','/api/market','/api/leads','/api/files','/api/connections','/api/paid-quotes','/api/square/webhook','/api/safety','/api/passport-link','/api/passports/bridge'];
 const assetRoutes=['/_marketplace/:path*'];
 
@@ -20,6 +20,7 @@ const nextConfig = {
     {source:'/inbox',destination:MARKETPLACE_ORIGIN+'/account?section=messages'}
   ],afterFiles:[],fallback:[]};},
   async redirects(){return [
+    {source:'/prep-your-shift/apply',destination:'/talent/board',permanent:false},
     {source:'/exchange',destination:'/',permanent:false},
     {source:'/directory',destination:'/providers',permanent:false},
     {source:'/list-services',destination:'/talent/listing',permanent:false},
