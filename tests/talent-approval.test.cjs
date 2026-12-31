@@ -26,3 +26,7 @@ test('phishing and duplicates never auto activate, ordinary incomplete profile i
  assert.equal(validTalentEmail('not-an-email'),false);
  assert.equal(validTalentEmail('a@example.com'),true);
 });
+
+test('ordinary multi-category requests, conversations and quotes remain allowed',()=>{
+ for(const bio of ['Wedding reception catering for 100 guests in Raleigh. Budget $5,000.','Need two bartenders and a banquet captain on Saturday.','Quote: $1200 plus travel. 35% deposit, balance on service day.','Please confirm dietary requirements and menu. Portfolio: https://example.com'])assert.deepEqual(talentSafetyCodes({bio}),[]);
+});

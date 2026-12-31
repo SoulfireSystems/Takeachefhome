@@ -17,8 +17,8 @@ type TurnstileClient = {
 const client = () => (window as Window & { turnstile?: TurnstileClient }).turnstile;
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-export default function TalentTurnstile({ onToken, resetVersion }: {
-  onToken: (token: string) => void; resetVersion: number;
+export default function TalentTurnstile({ onToken, resetVersion, action='talent_register' }: {
+  onToken: (token: string) => void; resetVersion: number; action?: 'talent_register'|'account_signup'|'account_recovery';
 }) {
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
@@ -33,7 +33,7 @@ export default function TalentTurnstile({ onToken, resetVersion }: {
     setStatus('checking');
     try {
       widget.current = api.render(container.current, {
-        sitekey: siteKey, action: 'talent_register', appearance: 'always',
+        sitekey: siteKey, action, appearance: 'always',
         size: 'flexible', 'response-field': false,
         callback: token => { if (active) { onToken(token); setStatus('verified'); } },
         'expired-callback': () => { if (active) { onToken(''); setStatus('checking'); if (widget.current) api.reset(widget.current); } },
@@ -42,7 +42,7 @@ export default function TalentTurnstile({ onToken, resetVersion }: {
       });
     } catch { setStatus('error'); }
     return () => { active = false; if (widget.current) api.remove(widget.current); widget.current = null; };
-  }, [ready, onToken]);
+  }, [ready, onToken, action]);
 
   useEffect(() => {
     if (resetVersion === 0) return;
@@ -50,13 +50,13 @@ export default function TalentTurnstile({ onToken, resetVersion }: {
     if (widget.current) { setStatus('checking'); client()?.reset(widget.current); }
   }, [resetVersion, onToken]);
 
-  if (!siteKey) return <p role="alert" className="text-sm text-red-700">Registration security is temporarily unavailable. Please try again later.</p>;
+  if (!siteKey) return <p role="alert" className="text-sm text-red-700">Account security is temporarily unavailable. Please try again later.</p>;
   return <div className="space-y-2">
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
       strategy="afterInteractive" onReady={() => setReady(true)}
       onError={() => { onToken(''); setStatus('error'); }} />
     <div ref={container} className="min-h-[65px] w-full" />
-    <p className="text-sm text-slate-600" role="status">{status === 'verified' ? 'Security check completed.' : status === 'error' ? 'Security check unavailable. Please retry.' : 'Complete the security check to register.'}</p>
+    <p className="text-sm text-slate-600" role="status">{status === 'verified' ? 'Security check completed.' : status === 'error' ? 'Security check unavailable. Please retry.' : 'Complete the security check to continue.'}</p>
     {status === 'error' && <button type="button" className="text-sm font-bold underline" onClick={() => {
       onToken('');
       if (widget.current && client()) { setStatus('checking'); client()?.reset(widget.current); }

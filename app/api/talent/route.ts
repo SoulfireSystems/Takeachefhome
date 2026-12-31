@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 import { TALENT_COOKIE, newTalentSession, talentCookieOptions } from '@/lib/talent-session';
 
-import { verifyTalentTurnstile } from '@/lib/talent-turnstile';
+import { verifyTalentTurnstile,turnstileAllowedHosts } from '@/lib/talent-turnstile';
 import {talentSafetyCodes,validTalentEmail} from '@/lib/talent-approval';
 import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
@@ -50,14 +50,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please complete all required fields before joining the network.' }, { status: 400 });
     }
 
-    const allowedHosts = ['takeachefhome.com', 'www.takeachefhome.com'];
-    if (process.env.VERCEL_ENV !== 'production') {
-      for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, 'localhost']) {
-        if (host) allowedHosts.push(host.toLowerCase());
-      }
-    }
+    const allowedHosts=turnstileAllowedHosts();
     const verification = await verifyTalentTurnstile(body.turnstileToken, process.env.TURNSTILE_SECRET_KEY, allowedHosts);
     if (verification !== 'verified') {
+      console.info('Talent submission stopped',verification);
       return NextResponse.json({
         error: verification === 'unavailable'
           ? 'Registration security is temporarily unavailable. Please try again shortly.'
@@ -85,6 +81,7 @@ export async function POST(req: NextRequest) {
     const supabase = getSupabaseAdmin();
     // Edge-provided IP only, never a client-supplied identity field. Hash with a server secret; no raw IP in the counter.
     const ip=req.headers.get('x-vercel-forwarded-for')?.trim(),rateSecret=process.env.TALENT_ADMIN_KEY;
+    if(process.env.VERCEL_ENV==='production'&&(!ip||!isIP(ip)||!rateSecret))return NextResponse.json({error:'Registration security is temporarily unavailable. Please try again shortly.'},{status:503});
     if(process.env.VERCEL_ENV==='production'&&ip&&isIP(ip)&&rateSecret){
       const rateKey='talent-register:'+createHmac('sha256',rateSecret).update('talent-register|'+ip).digest('hex');
       const rate=await supabase.rpc('account_rate_limit',{p_key:rateKey,p_seconds:3600,p_limit:30});
