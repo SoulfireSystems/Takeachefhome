@@ -5,6 +5,7 @@ const { projectFeed } = require('../../../marketplace/discovery.cjs') as {
 };
 import {getPublicProviders,providerFeed} from '@/lib/public-providers';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
+import {publicPrepPartners} from '@/lib/public-prep-partners';
 import catalog from '../../../marketplace/dynamic-content.json';
 export const dynamic = 'force-dynamic';
 export async function GET(req:NextRequest){
@@ -21,6 +22,7 @@ export async function GET(req:NextRequest){
      const listings=(data||[]).map(o=>({id:o.id,kind:'shift',title:o.role,city:o.city,state:o.state,country:'United States',location:[o.city,o.state].filter(Boolean).join(', '),tags:[o.role,o.opportunity_type],description:String(o.description||'').slice(0,200),date:o.work_date||'Job / contract',rate:o.pay_min,rateMax:o.pay_max,payType:o.pay_type,spots:o.workers_needed||1,url:'/talent/board'}));
      return NextResponse.json({listings,asOf:now.toISOString()},{headers});
    }
+   if(cfg.feed==='partners'){const listings=(await publicPrepPartners()).map(p=>({id:p.id,kind:'partner',title:p.name,city:p.city,state:p.state,country:'United States',location:[p.city,p.state].join(', '),tags:p.capabilities,methods:p.methods,specialty:p.turnaround,description:p.bio,url:'/prep-your-shift/capacity'}));return NextResponse.json({listings,asOf:new Date().toISOString()},{headers});}
    const endpoint='exchange';
    const res=await fetch('https://prep-your-shift.ggg398.chatgpt.site/api/'+endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
    if(!res.ok)throw Error('Unavailable');
