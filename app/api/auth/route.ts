@@ -6,6 +6,8 @@ import {TALENT_COOKIE,talentCookieOptions} from '@/lib/talent-session';
 import {accountReturnPath} from '@/lib/account-return';
 import {cookies} from 'next/headers';
 import {nativeAccountClient} from '@/lib/native-account';
+import {verifyTalentTurnstile,turnstileAllowedHosts} from '@/lib/talent-turnstile';
+import {talentSafetyCodes} from '@/lib/talent-approval';
 export const dynamic='force-dynamic';
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','Pragma':'no-cache','Referrer-Policy':'no-referrer'}});
 // Never echo provider errors, which may expose account details or tokens.
@@ -36,6 +38,10 @@ export async function POST(req:NextRequest){
   }
   const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return out({error:'Enter a valid email address.'},400);
+  if(action==='signup'||action==='forgot'){
+   const check=await verifyTalentTurnstile(b.turnstileToken,process.env.TURNSTILE_SECRET_KEY,turnstileAllowedHosts(),fetch,action==='signup'?'account_signup':'account_recovery');
+   if(check!=='verified'){console.info('Account submission stopped',action,check);return out({error:check==='unavailable'?'Account security is temporarily unavailable. Please try again shortly.':'Please complete a new security check and try again.'},check==='unavailable'?503:403);}
+  }
   const returnTo=accountReturnPath(b.returnTo),origin=new URL(req.url).origin;
   if(action==='forgot'){
    jar.set('tach_account_return','/reset-password',{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:3600});
@@ -51,6 +57,7 @@ export async function POST(req:NextRequest){
   }
   if(action==='signup'){
    const name=typeof b.name==='string'?b.name.trim().slice(0,120):'';if(name.length<2)return out({error:'Enter your name.'},400);
+   if(talentSafetyCodes({professional_name:name}).length){console.info('Account submission stopped unsafe name');return out({error:'Enter your name without links or code.'},422);}
    jar.set('tach_account_return',returnTo,{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:3600});
    const result=await client.auth.signUp({email,password:b.password,options:{data:{full_name:name},emailRedirectTo:origin+'/auth/callback'}});
    if(result.error)return emailDeliveryError(result.error,'signup');

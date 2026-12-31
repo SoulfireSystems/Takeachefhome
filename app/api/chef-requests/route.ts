@@ -4,9 +4,17 @@ import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {idOk,marketplaceRequestFields,quoteBody,requestLocation} from '@/lib/chef-request-workspace';
 import {beginConnectionCheckout,confirmConnectionCheckout,connectionCheckoutEnabled,canReconcile,ConnectionCheckoutError} from '@/lib/square-connection-checkout';
 import {flushMarketplaceNotifications} from '@/lib/marketplace-notification-worker';
+import {talentSafetyCodes} from '@/lib/talent-approval';
 export const dynamic='force-dynamic';
 const out=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
 const db=()=>getSupabaseAdmin();
+function unsafeSubmission(lane:string,...values:unknown[]){
+ const codes=talentSafetyCodes({bio:values.filter((v):v is string=>typeof v==='string').join('\n')});
+ if(!codes.length)return false;
+ console.info('Marketplace submission stopped',lane,codes.join(','));
+ return true;
+}
+const safetyError=()=>out({error:'Please remove unsafe links, code, credential requests or unusual payment instructions. Contact support if you think this is a mistake.'},422);
 
 export async function GET(){
  const user=await verifiedNativeAccount();if(!user)return out({error:'Sign in to open your requests.'},401);
@@ -58,6 +66,7 @@ export async function POST(req:NextRequest){
   }
   if(body.action==='save-request'){
    const fields=marketplaceRequestFields(body),location=requestLocation(body);if(!location)return out({error:'Enter the city and state where the service is needed.'},400);if(!fields)return out({error:'Choose a service category and enter a short title and at least 10 characters of request details.'},400);
+   if(unsafeSubmission('request',fields.subject,fields.details,location.service_city))return safetyError();
    const recent=await supabase.from('chef_connection_requests').select('id',{count:'exact',head:true}).eq('customer_id',user.id).gte('created_at',new Date(Date.now()-86400000).toISOString());
    if(recent.error)return out({error:'Unable to save request.'},503);
    if((recent.count||0)>=10)return out({error:'Daily request limit reached. Try again tomorrow.'},429);
@@ -83,6 +92,7 @@ export async function POST(req:NextRequest){
   }
   if(body.action==='send-message'){
    if(!idOk(body.conversation_id)||typeof body.message!=='string'||body.message.trim().length<1||body.message.trim().length>2000)return out({error:'Enter a message of up to 2,000 characters.'},400);
+   if(unsafeSubmission('message',body.message))return safetyError();
    const sent=await supabase.rpc('send_marketplace_message',{p_sender:user.id,p_conversation:body.conversation_id,p_body:body.message});
    if(sent.error)return out({error:sent.error.code==='22023'?'Please wait before sending again.':sent.error.code==='42501'?'Conversation is not available.':'Unable to send message.'},sent.error.code==='22023'?429:sent.error.code==='42501'?403:503);
    await flushMarketplaceNotifications();return out({ok:true},201);
@@ -92,6 +102,7 @@ export async function POST(req:NextRequest){
    const sending=body.action==='send-quote';
    const action=sending?'send':body.action==='accept-quote'?'accept':'decline';
    if(sending&&!quoteBody(body.amount,body.terms))return out({error:'Enter a positive USD price and quote details.'},400);
+   if(sending&&unsafeSubmission('quote',body.terms))return safetyError();
    if(!sending&&!idOk(body.quote_id))return out({error:'Invalid quote.'},400);
    const [whole,fraction='']=sending?String(body.amount).split('.'):['0',''];
    const amount=Number(whole)*100+Number(fraction.padEnd(2,'0'));

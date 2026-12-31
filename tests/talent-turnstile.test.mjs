@@ -25,3 +25,11 @@ test('missing secret, provider failure or network failure closes registration sa
   assert.equal(await verifyTalentTurnstile('token','secret',hosts,stub({success:false,'error-codes':['invalid-input-secret']})),'unavailable');
   assert.equal(await verifyTalentTurnstile('token','secret',hosts,async()=>{throw new Error('timeout');}),'unavailable');
 });
+
+test('signup, recovery and Talent tokens cannot substitute for one another',async()=>{
+ for(const action of ['account_signup','account_recovery','talent_register']){
+  for(const actual of ['account_signup','account_recovery','talent_register']){
+   assert.equal(await verifyTalentTurnstile('token','secret',hosts,stub({...valid,action:actual}),action),actual===action?'verified':'invalid');
+  }
+ }
+});
