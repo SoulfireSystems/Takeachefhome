@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {cookies} from 'next/headers';
+import {nativeAccountClient} from '@/lib/native-account';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 import { TALENT_COOKIE, newTalentSession, talentCookieOptions } from '@/lib/talent-session';
 
@@ -43,6 +45,9 @@ export async function POST(req: NextRequest) {
     const compensation_type = strings(body.compensation_type, 10);
 
     const short=body.source==='marketplace-studio-join';
+    const accountSignup=short&&body.account_signup===true;
+    if(accountSignup&&req.headers.get('origin')!==new URL(req.url).origin)return NextResponse.json({error:'Use the registration form on this website.'},{status:403});
+    if(accountSignup&&(typeof body.password!=='string'||body.password.length<12||body.password.length>128))return NextResponse.json({error:'Choose a password of 12–128 characters.'},{status:400});
     const categoryIds=new Set<string>(TALENT_CATEGORIES.map(c=>c.id));
     const allowedRoles=new Set<string>(TALENT_CATEGORIES.filter(c=>categories.includes(c.id)).flatMap(c=>[...c.roles]));
     const validShort=Object.prototype.hasOwnProperty.call(STATE_NAMES,state)&&categories.every(c=>categoryIds.has(c))&&roles.every(r=>allowedRoles.has(r))&&opportunity_types.every(o=>OPPORTUNITY_TYPES.some(([n])=>n===o))&&availability.every(a=>(AVAILABILITY_CHOICES as readonly string[]).includes(a))&&(!zip||/^\d{5}(-\d{4})?$/.test(zip));
@@ -88,9 +93,14 @@ export async function POST(req: NextRequest) {
       if(rate.error)return NextResponse.json({error:'Registration security is temporarily unavailable. Please try again shortly.'},{status:503});
       if(rate.data!==true){console.info('Talent submission stopped RATE_LIMIT');return NextResponse.json({error:'Too many registrations from this connection. Please wait before trying again.'},{status:429,headers:{'Retry-After':'3600'}});}
     }
+    if(accountSignup&&ip&&isIP(ip)&&rateSecret){
+      const accountRate=await supabase.rpc('account_rate_limit',{p_key:'native-auth:'+createHmac('sha256',rateSecret).update('native-auth|'+ip+'|signup').digest('hex'),p_seconds:3600,p_limit:10});
+      if(accountRate.error)return NextResponse.json({error:'Account setup is temporarily unavailable. Please try again shortly.'},{status:503});
+      if(accountRate.data!==true)return NextResponse.json({error:'Too many account attempts. Please wait before trying again.'},{status:429});
+    }
     const {data:existing,error:lookupError}=await supabase.from('talent_profiles').select('id').eq('email',email).limit(1);
     if(lookupError) return NextResponse.json({error:'We could not save your profile right now. Please try again.'},{status:503});
-    if(existing?.length) return NextResponse.json({error:'This registration could not be created. If you already have a Talent Passport, open My Talent Home or contact support.'},{status:409});
+    if(existing?.length) return NextResponse.json({error:'This registration could not be created. If you already have a Talent Passport, finish your existing account setup from the link below.'},{status:409});
     const { data, error } = await supabase.from('talent_profiles').insert({
       first_name, last_name,
       professional_name: clean(body.professional_name, 140) || null,
@@ -131,8 +141,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'We could not save your profile right now. Please try again.' }, { status: 500 });
     }
 
-    const response = NextResponse.json({ ok: true, ...data }, { status: 201 });
-    response.cookies.set(TALENT_COOKIE, newTalentSession(data.id), talentCookieOptions());
+    const session=newTalentSession(data.id);
+    // The Passport is saved first. An email provider failure does not discard it.
+    // The password is passed only to Supabase Auth; never inserted or logged.
+    let accountSetup:'legacy'|'confirm-email'|'needs-setup'|'ready'='legacy';
+    if(accountSignup){
+      accountSetup='needs-setup';
+      try{
+        const jar=await cookies(),client=await nativeAccountClient();
+        jar.set('tach_account_return','/talent/activate',{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:86400});
+        const result=await client.auth.signUp({email,password:body.password,options:{data:{full_name:[first_name,last_name].join(' ')},emailRedirectTo:new URL('/auth/callback',req.url).href}});
+        if(!result.error&&result.data.user&&result.data.user.identities?.length!==0){
+          accountSetup=result.data.session&&result.data.user.email_confirmed_at?'ready':'confirm-email';
+        }
+      }catch{/* Existing draft remains available for secure account setup. */}
+    }
+    const response=NextResponse.json({ok:true,...data,accountSetup},{status:201,headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}});
+    response.cookies.set(TALENT_COOKIE,session,talentCookieOptions());
+    if(accountSetup==='confirm-email'||accountSetup==='ready')response.cookies.set('tach_talent_auto',session,{...talentCookieOptions(),maxAge:86400});
     return response;
   } catch (error) {
     console.error('Talent API error');
