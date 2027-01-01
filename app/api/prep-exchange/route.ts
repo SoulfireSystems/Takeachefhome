@@ -1,3 +1,4 @@
+import {flushMarketplaceNotifications} from '@/lib/marketplace-notification-worker';
 import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
@@ -94,12 +95,12 @@ export async function POST(req:NextRequest){
     const {error}=await db.from('prep_exchange_specs').insert({owner_id:a.id,name:clean.title,data:{...clean,ready_at:'',partner:'',consent:false}});return error?reply({error:'Unable to save specs.'},503):reply({ok:true});
    }
    if(!clean.consent||!Number.isFinite(Date.parse(clean.ready_at))||Date.parse(clean.ready_at)<=Date.now())return reply({error:'Choose a future deadline and accept the prep terms.'},400);
-   const {data,error}=await db.rpc('prep_exchange_action',{p_actor:a.id,p_action:'request',p_order:null,p_quote:null,p_data:clean});return error?reply({error:error.code==='22023'?error.message:'Unable to save order.'},error.code==='22023'?409:503):reply({ok:true,id:data},201);
+   const {data,error}=await db.rpc('prep_exchange_action',{p_actor:a.id,p_action:'request',p_order:null,p_quote:null,p_data:clean});if(!error)await flushMarketplaceNotifications();return error?reply({error:error.code==='22023'?error.message:'Unable to save order.'},error.code==='22023'?409:503):reply({ok:true,id:data},201);
   }
   if(!uuid(b.order)||!['quote','accept','start','ready','complete','cancel'].includes(b.action)||b.action==='accept'&&!uuid(b.quote))return reply({error:'Invalid order action.'},400);
   const quote={amount_cents:Number(d.amount_cents),scope:str(d.scope,1600),ready_at:str(d.ready_at,40),payment_terms:str(d.payment_terms,1000)};
   if(b.action==='quote'&&(!Number.isSafeInteger(quote.amount_cents)||quote.amount_cents<=0||!quote.scope||!quote.payment_terms||!Number.isFinite(Date.parse(quote.ready_at))||!safe(quote)))return reply({error:'Enter valid quote amount, scope, deadline and payment terms.'},400);
   const {data,error}=await db.rpc('prep_exchange_action',{p_actor:a.id,p_action:b.action,p_order:b.order,p_quote:uuid(b.quote)?b.quote:null,p_data:b.action==='quote'?quote:{}});
-  return error?reply({error:error.code==='42501'?'Order or action unavailable.':error.code==='22023'?error.message:'Unable to update order.'},error.code==='42501'?403:error.code==='22023'?409:503):reply({ok:true,id:data});
+  if(!error)await flushMarketplaceNotifications();return error?reply({error:error.code==='42501'?'Order or action unavailable.':error.code==='22023'?error.message:'Unable to update order.'},error.code==='42501'?403:error.code==='22023'?409:503):reply({ok:true,id:data});
  }catch(e){return reply({error:e instanceof Error&&e.message.startsWith('Complete the prep list')?e.message:'Invalid or unavailable submission.'},400);}
 }

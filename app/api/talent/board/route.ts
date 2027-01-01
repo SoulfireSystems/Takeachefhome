@@ -1,3 +1,4 @@
+import {flushMarketplaceNotifications} from '@/lib/marketplace-notification-worker';
 import { NextRequest,NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
 import {verifiedNativeAccount} from '@/lib/native-account';
@@ -48,6 +49,6 @@ export async function POST(req:NextRequest){
   if(typeof body?.opportunity_id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.opportunity_id)||!['save','interest','withdraw'].includes(body.action))return NextResponse.json({error:'Invalid board action.'},{status:400});
   const {data,error}=await getSupabaseAdmin().rpc('worker_opening_action',{p_actor:account.id,p_opening:body.opportunity_id,p_action:body.action,p_note:typeof body.note==='string'?body.note.trim().slice(0,400):''});
   if(error)return NextResponse.json({error:error.code==='42501'?'Connect an eligible Talent Passport or choose another opening.':error.code==='22023'?error.message:'Unable to update your application.'},{status:error.code==='42501'?403:error.code==='22023'?409:503});
-  return NextResponse.json({ok:true,status:data});
+  if(body.action!=='save')await flushMarketplaceNotifications();return NextResponse.json({ok:true,status:data});
  }catch{return NextResponse.json({error:'Invalid application request.'},{status:400});}
 }
