@@ -1,11 +1,17 @@
 'use client';
-import {FormEvent,useState} from 'react';
+import {FormEvent,useState,useEffect,useRef} from 'react';
 import TalentTurnstile from '@/components/talent-turnstile';
 
-export default function ActivateForm({email,name,verified,alreadyLinked}:{email:string;name:string;verified:boolean;alreadyLinked:boolean}){
+export default function ActivateForm({email,name,verified,alreadyLinked,autoConnect=false}:{email:string;name:string;verified:boolean;alreadyLinked:boolean;autoConnect?:boolean}){
  const [mode,setMode]=useState<'signup'|'login'>('signup'),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [turnstileToken,setTurnstileToken]=useState(''),[resetVersion,setResetVersion]=useState(0);
  const needsCheck=!verified&&mode==='signup';
+ const attempted=useRef(false);
+ useEffect(()=>{
+  if(!autoConnect||!verified||alreadyLinked||attempted.current)return;
+  attempted.current=true;setBusy(true);
+  void (async()=>{try{const result=await fetch('/api/talent/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const data=await result.json();if(!result.ok||!data.ok)throw Error(data.error||'Could not connect your Passport.');location.assign('/talent/home');}catch(e){setError(e instanceof Error?e.message:'Could not connect your Passport.');setBusy(false);}})();
+ },[autoConnect,verified,alreadyLinked]);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy||(needsCheck&&!turnstileToken))return;setBusy(true);setError('');setNotice('');
   try{
