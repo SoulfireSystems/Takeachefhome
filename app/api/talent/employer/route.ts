@@ -1,3 +1,4 @@
+import {flushMarketplaceNotifications} from '@/lib/marketplace-notification-worker';
 import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
@@ -36,6 +37,6 @@ export async function POST(req:NextRequest){
   const b=JSON.parse(raw);if(!uuid(b?.opening)||!['reviewed','shortlisted','declined','selected','close','cancel'].includes(b.action)||(!['close','cancel'].includes(b.action)&&!uuid(b.interest)))return reply({error:'Invalid action.'},400);
   const {data,error}=await getSupabaseAdmin().rpc('employer_opening_action',{p_actor:a.id,p_opening:b.opening,p_action:b.action,p_interest:b.interest||null});
   if(error)return reply({error:error.code==='42501'?'Opening unavailable.':error.code==='22023'?error.message:'Unable to update opening.'},error.code==='42501'?403:error.code==='22023'?409:503);
-  return reply({ok:true,status:data});
+  await flushMarketplaceNotifications();return reply({ok:true,status:data});
  }catch{return reply({error:'Invalid action.'},400);}
 }
