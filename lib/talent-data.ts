@@ -55,3 +55,77 @@ export function professionalRoleUpdate(categories:unknown,roles:unknown,previous
  if(!selected.every(r=>allowed.has(r)||previousRoles.includes(r)&&!TALENT_CATEGORIES.some(c=>(c.roles as readonly string[]).includes(r))))return null;
  return {talent_categories:cats,primary_role:selected[0],secondary_roles:selected.slice(1)};
 }
+
+// Display taxonomy only. Keep persisted category IDs and role strings compatible with existing Passports.
+export type RoleDisplayGroup={title:string;roles:readonly string[]};
+export const TALENT_ROLE_GROUPS:Record<string,readonly RoleDisplayGroup[]>={
+ kitchen:[
+  {title:'Kitchen leadership',roles:['Chef','Executive Chef','Sous Chef','Kitchen Manager']},
+  {title:'Cooking stations & prep',roles:['Line Cook','Prep Cook','Grill Cook','Fry Cook','Breakfast Cook','Garde Manger','Butcher']},
+  {title:'Baking & pastry',roles:['Pastry Cook','Baker']},
+  {title:'Stewarding & utility',roles:['Dish / Utility','Dishwasher','Kitchen Porter','Steward']}
+ ],
+ 'private-chefs':[
+  {title:'Home & recurring service',roles:['Private Chef','Personal Chef','Meal Prep Chef','Family Chef','Specialty Diet Chef']},
+  {title:'Travel & destination service',roles:['Vacation Chef','Villa Chef','Travel Chef','Chef Residency','Yacht Chef']}
+ ],
+ 'catering-events':[
+  {title:'Event kitchen & production',roles:['Catering Chef','Event Cook','Banquet Cook','Catering Assistant']},
+  {title:'Event service',roles:['Server','Banquet Server','Runner','Busser','Buffet Attendant']},
+  {title:'Bar service',roles:['Bartender','Barback']},
+  {title:'Leadership & management',roles:['Event Captain','Banquet Captain','Event Lead','Event Coordinator','Event Manager','Catering Manager','Banquet Manager']},
+  {title:'Setup, breakdown & utility',roles:['Setup / Breakdown Crew','Dish / Utility']}
+ ],
+ 'prep-production':[
+  {title:'Production & batch cooking',roles:['Prep Partner','Production Cook','Batch Cook','Sauce Production','Meal Component Production']},
+  {title:'Ingredient preparation',roles:['Produce Prep','Protein Prep','Seafood Prep','Butchery']},
+  {title:'Pastry, packaging & labeling',roles:['Pastry Production','Packaging + Labeling']}
+ ],
+ 'food-businesses':[
+  {title:'Catering & chef businesses',roles:['Caterer','Personal Chef Company','Private Chef Company','Meal Prep Company']},
+  {title:'Mobile & pop-up businesses',roles:['Food Truck','Mobile Food Vendor','Pop-Up Operator']},
+  {title:'Specialty food businesses',roles:['Bakery','Dessert Business','Specialty Food Producer']}
+ ],
+ foh:[
+  {title:'Servers & dining room',roles:['Server','Banquet Server','Fine Dining Server','Food Runner','Runner','Busser','Buffet Attendant']},
+  {title:'Bar, beverage & coffee',roles:['Bartender','Barback','Bar Lead','Mixologist','Barista','Sommelier']},
+  {title:'Event leadership',roles:['Event Captain','Banquet Captain','Event Coordinator','Event Manager','Banquet Manager','Restaurant Manager']},
+  {title:'Guest & personal hospitality',roles:['Host','Hospitality Lead','Guest Experience','Coat Check Attendant','Butler','Hospitality Attendant']},
+  {title:'Event crews & support',roles:['Banquet Staff','Event Staff','Setup / Breakdown Crew']}
+ ],
+ specialty:[
+  {title:'Culinary specialties',roles:['Pitmaster','Sushi Chef','Raw Bar / Oyster Professional','Carver','Live-Fire Cook','Seafood Specialist','Vegan / Plant-Based Chef','Dietary / Allergy-Sensitive Specialist']},
+  {title:'Pastry & cake',roles:['Cake Artist','Pastry Chef']},
+  {title:'Beverage specialties',roles:['Mixologist','Sommelier','Coffee / Barista Professional']}
+ ],
+ support:[
+  {title:'Operations & management',roles:['Purchasing','Kitchen Manager','Food Production Manager','Event Logistics','Catering Operations','Stewarding Supervisor','Restaurant Consultant']},
+  {title:'Education & development',roles:['Culinary Instructor','Menu Development','Recipe Development']},
+  {title:'Food media & creative',roles:['Food Stylist','Culinary Content Creator','Food Photographer']}
+ ],
+ other:[{title:'Other professional roles',roles:['Other']}]
+};
+export function selectedRoleSections(categoryIds:readonly string[]){
+ const seen=new Set<string>();
+ return Array.from(new Set(categoryIds)).flatMap(id=>{
+  const category=TALENT_CATEGORIES.find(c=>c.id===id);
+  if(!category)return [];
+  const groups=(TALENT_ROLE_GROUPS[id]||[]).flatMap(group=>{
+   const roles=group.roles.filter(r=>!seen.has(r)&&(category.roles as readonly string[]).includes(r));
+   roles.forEach(r=>seen.add(r));
+   return roles.length?[{title:group.title,roles}]:[];
+  });
+  const ungrouped=(category.roles as readonly string[]).filter(r=>!seen.has(r));
+  ungrouped.forEach(r=>seen.add(r));
+  if(ungrouped.length)groups.push({title:'Additional roles',roles:ungrouped});
+  return [{id,title:category.title,groups}];
+ });
+}
+export function retainRolesForCategories(categoryIds:readonly string[],roles:readonly string[],preserveLegacy=false){
+ const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>categoryIds.includes(c.id)).flatMap(c=>[...c.roles]));
+ const canonical=new Set<string>(TALENT_CATEGORIES.flatMap(c=>[...c.roles]));
+ return roles.filter(r=>allowed.has(r)||(preserveLegacy&&!canonical.has(r)));
+}
+export function chooseMainProfessionalRole(roles:readonly string[],role:string){
+ return roles.includes(role)?[role,...roles.filter(r=>r!==role)]:[...roles];
+}
