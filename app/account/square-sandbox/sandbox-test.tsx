@@ -21,28 +21,31 @@ export default function SquareSandboxTest(){
  </div><SquareProductionCheck/></>
 }
 
-type ProductionResult={state?:string;stage?:string;checks?:string[];error?:string;notice?:string;squareStatus?:number|null;deliveryStatus?:number|null;checkoutEnabled?:boolean;liveCharges?:number};
+type ProductionResult={state?:string;stage?:string;checks?:string[];error?:string;notice?:string;squareStatus?:number|null;deliveryStatus?:number|null;checkoutEnabled?:boolean;liveCharges?:number;signatureKeyCompared?:boolean;evidence?:{paid:number|null;refunded:number|null;emailAccepted:number|null;emailQueued:number|null}};
 function SquareProductionCheck(){
  const [busy,setBusy]=useState(false),[result,setResult]=useState<ProductionResult|null>(null);
- async function check(){
+ async function check(mode:'read_only'|'synthetic'='read_only'){
   if(busy)return;setBusy(true);setResult(null);
-  try{const r=await fetch('/api/square/production-check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});setResult(await r.json())}
+  try{const r=await fetch('/api/square/production-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})});setResult(await r.json())}
   catch{setResult({error:'Production check unavailable. No checkout was initiated.'})}
   finally{setBusy(false)}
  }
  return <div className="mt-6 rounded-xl border border-slate-300 bg-white p-5">
   <h2 className="text-xl font-black">Production connection check</h2>
-  <p className="mt-2 leading-6">Verify the live Square location, webhook subscription and delivery. A synthetic event only — no charge or checkout activation.</p>
-  <button disabled={busy} onClick={()=>void check()} className="mt-4 rounded-lg bg-[#135DFF] px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Checking Square…':'Verify production connection'}</button>
+  <p className="mt-2 leading-6">Verify your live Square location and webhook configuration without turning checkout off or spending money. This read-only check also shows existing payment and email evidence.</p>
+  <button disabled={busy} onClick={()=>void check('read_only')} className="mt-4 rounded-lg bg-[#135DFF] px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Checking Square…':'Check live connection — free'}</button>
   {result&&<div role="status" className="mt-5 space-y-3 border-t pt-4">
-   <h3 className="text-lg font-black">{result.state==='passed'?'Production webhook check passed':result.state==='awaiting_delivery_evidence'?'Delivery confirmation requires log check':'Production check needs attention'}</h3>
+   <h3 className="text-lg font-black">{result.state==='configuration_verified'?'Production configuration verified':result.state==='passed'?'Production webhook check passed':result.state==='awaiting_delivery_evidence'?'Delivery confirmation requires log check':'Production check needs attention'}</h3>
    {result.stage&&<p>Step: {result.stage}</p>}
    {result.checks?.map((v,i)=><p key={i} className="text-green-800">✓ {v}</p>)}
    {result.error&&<p className="text-red-800">{result.error}</p>}
-   {result.notice&&<p>{result.notice}</p>}
+   {result.signatureKeyCompared===false&&<p>Square did not expose its signature key for comparison. Signed webhook delivery remains unverified.</p>}
+   {result.notice&&<p>{result.notice}</p>
    {typeof result.squareStatus==='number'&&<p>Square API status: {result.squareStatus}</p>}
    {typeof result.deliveryStatus==='number'&&<p>Website webhook response: HTTP {result.deliveryStatus}</p>}
    {typeof result.checkoutEnabled==='boolean'&&<p>Live checkout: {result.checkoutEnabled?'enabled':'disabled'}</p>}
+   {result.evidence&&<div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm"><div><b>{result.evidence.paid??'Unavailable'}</b><p>Verified paid receipts</p></div><div><b>{result.evidence.refunded??'Unavailable'}</b><p>Verified refunded receipts</p></div><div><b>{result.evidence.emailAccepted??'Unavailable'}</b><p>Emails accepted by sender</p></div><div><b>{result.evidence.emailQueued??'Unavailable'}</b><p>Emails queued</p></div></div>}
+   {result.checkoutEnabled===false&&result.state==='configuration_verified'&&<button disabled={busy} onClick={()=>void check('synthetic')} className="rounded-lg border px-4 py-3 font-bold">Optional: test signed webhook while checkout is paused</button>}
    <p className="font-bold">This check does not initiate a payment or refund.</p>
   </div>}
  </div>
