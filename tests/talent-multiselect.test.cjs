@@ -11,7 +11,8 @@ test('short signup submits every selected role and availability; server stores m
  const join=fs.readFileSync('app/talent/join/page.tsx','utf8');
  assert.match(join,/talent_categories:categories,roles,city/);
  assert.match(join,/opportunity_types:f.getAll\('opportunity_types'\),availability,/);
- assert.match(join,/checked=\{roles.includes\(r\)\}/);
+ assert.match(join,/<TalentRolePicker categories=\{categories\} roles=\{roles\}/);
+ assert.match(fs.readFileSync('components/talent-role-picker.tsx','utf8'),/checked=\{roles.includes\(r\)\}/);
  assert.match(join,/checked=\{availability.includes\(a\)\}/);
  assert.match(join,/All availability options/);
  const api=fs.readFileSync('app/api/talent/route.ts','utf8');
