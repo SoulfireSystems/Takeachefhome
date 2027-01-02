@@ -20,12 +20,13 @@ test('short signup submits every selected role and availability; server stores m
  assert.match(api,/secondary_roles: roles.slice\(1\)/);
  assert.match(api,/\n      availability,/);
 });
-test('rules are served natively and disclose customer-only four-chef limit, not active payments',async()=>{
+test('rules are served natively and disclose customer-only four-professional limit, not active payments',async()=>{
  const routes=(await require('../next.config.js').rewrites()).beforeFiles;
  assert.ok(!routes.some(x=>x.source==='/rules'));
  const rules=fs.readFileSync('app/rules/page.tsx','utf8');
- assert.match(rules,/Clients pay \$5 to connect with up to four different chefs/);
+ assert.match(rules,/Clients pay \$5 USD to connect with up to four different service professionals/);
  assert.match(rules,/No automatic renewal|no automatic renewal/);
- assert.match(rules,/Chefs register, participate and submit quotes free/);
- assert.match(rules,/not yet active/);
+ assert.match(rules,/Professionals register, list and submit quotes free/);
+ assert.match(rules,/not yet open/);
 });
+
