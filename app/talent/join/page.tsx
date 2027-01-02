@@ -1,8 +1,9 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
 import TalentTurnstile from '@/components/talent-turnstile';
+import TalentRolePicker from '@/components/talent-role-picker';
 import SiteBrand from '@/components/site-brand';
-import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
+import { STATE_NAMES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
 
 import {staffingCampaign} from '@/lib/staffing-campaigns';
 const field='mt-1 block w-full rounded-lg border border-[#9caac0] bg-white px-3 py-3 text-[#112443] focus:outline-[#135dff]';
@@ -18,8 +19,6 @@ export default function JoinTalent(){
  const [accountSetup,setAccountSetup]=useState('');
  const [turnstileToken,setTurnstileToken]=useState('');
  const [securityReset,setSecurityReset]=useState(0);
- const roleChoices=Array.from(new Set(TALENT_CATEGORIES.filter(c=>categories.includes(c.id)).flatMap(c=>[...c.roles])));
- const toggleCategory=(id:string)=>{const next=categories.includes(id)?categories.filter(c=>c!==id):[...categories,id];setCategories(next);const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>next.includes(c.id)).flatMap(c=>[...c.roles]));setRoles(prev=>prev.filter(r=>allowed.has(r)));};
  const toggle=(values:string[],value:string)=>values.includes(value)?values.filter(v=>v!==value):[...values,value];
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;setError('');
@@ -49,8 +48,7 @@ export default function JoinTalent(){
  <form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border border-[#173889] bg-[#fffcf5] p-5 sm:p-7">
  <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
  <label className="block">How do you work?<select name="account_type" required className={field}><option value="">Choose</option><option>Solo professional</option><option>Business / team</option></select></label>
- <fieldset><legend className="font-bold">Work categories</legend><p className="mt-1 text-sm">Select all that apply.</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{TALENT_CATEGORIES.map(c=><label key={c.id} className="flex items-center gap-2"><input type="checkbox" checked={categories.includes(c.id)} onChange={()=>toggleCategory(c.id)}/>{c.title}</label>)}</div></fieldset>
- <fieldset><legend className="font-bold">Professional roles</legend><p className="mt-1 text-sm">Choose every role that fits your experience. Your first selection is your main profile title; all selected roles are saved.</p>{!categories.length?<p className="mt-2 text-sm text-slate-600">Select your work categories first.</p>:<div className="mt-2 grid gap-2 sm:grid-cols-2">{roleChoices.map(r=><label key={r} className="flex items-center gap-2"><input type="checkbox" checked={roles.includes(r)} onChange={()=>setRoles(prev=>toggle(prev,r))}/>{r}</label>)}</div>}{roles.length>0&&<p className="mt-2 text-sm font-semibold">Selected: {roles.join(', ')}</p>}</fieldset>
+ <TalentRolePicker categories={categories} roles={roles} onChange={(nextCategories,nextRoles)=>{setCategories(nextCategories);setRoles(nextRoles)}}/>
  <div className="grid gap-4 sm:grid-cols-2"><label>City<input name="city" required autoComplete="address-level2" className={field}/></label><label>State<select required name="state" className={field}><option value="">Choose</option>{Object.entries(STATE_NAMES).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label></div>
  <div className="grid gap-4 sm:grid-cols-2"><label>Email<input name="email" type="email" autoComplete="email" required className={field}/></label><label>Create password<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required className={field}/><span className="text-xs">At least 12 characters.</span></label></div>
  <details className="rounded-lg border border-slate-300 p-4"><summary className="cursor-pointer font-bold">Optional contact and work details</summary><div className="mt-4 grid gap-4 sm:grid-cols-2"><label>Business or professional name<input name="professional_name" className={field}/></label><label>ZIP (optional for now)<input name="zip" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" className={field}/></label><label>Phone (optional for now)<input name="phone" type="tel" autoComplete="tel" className={field}/></label></div><fieldset className="mt-4"><legend className="font-bold">What opportunities interest you?</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{OPPORTUNITY_TYPES.map(([name])=><label key={name} className="flex items-center gap-2"><input type="checkbox" name="opportunity_types" value={name}/>{name}</label>)}</div></fieldset>
