@@ -28,3 +28,23 @@ test('all three forms use the same grouped picker and preserve API payload keys'
  assert.match(read('components/talent-role-picker.tsx'),/Main professional role/);
  assert.match(read('components/talent-role-picker.tsx'),/<details/);
 });
+
+
+test('choosing and switching a main category preserves supporting categories and all selected roles',()=>{
+ const {chooseMainTalentCategory,talentCategoryLabel}=require('../lib/talent-data.ts');
+ assert.deepEqual(chooseMainTalentCategory([], 'foh'),['foh']);
+ const moved=chooseMainTalentCategory(['foh','kitchen','specialty'],'kitchen');
+ assert.deepEqual(moved,['kitchen','foh','specialty']);
+ const roles=['Banquet Server','Executive Chef','Pitmaster'];
+ assert.deepEqual(professionalRoleUpdate(moved,roles),{talent_categories:moved,primary_role:'Banquet Server',secondary_roles:['Executive Chef','Pitmaster']});
+ assert.deepEqual(chooseMainTalentCategory(moved,'catering-events'),['catering-events','kitchen','foh','specialty']);
+ assert.deepEqual(chooseMainTalentCategory(moved,'bad-category'),moved);
+ assert.deepEqual(chooseMainTalentCategory(['foh','legacy'],'legacy'),['legacy','foh']);
+ assert.equal(talentCategoryLabel('foh'),'Front of House + Hospitality');
+});
+test('main category selector is shared across signup, Passport and profile editing, with optional supporting groups',()=>{
+ const picker=fs.readFileSync('components/talent-role-picker.tsx','utf8');
+ assert.match(picker,/Main work category<select/);assert.match(picker,/Supporting categories \(optional\)/);
+ assert.match(picker,/onChange\(chooseMainTalentCategory\(categories,id\),roles\)/);
+ const home=fs.readFileSync('app/talent/home/page.tsx','utf8');assert.match(home,/talentCategoryLabel\(profile.talent_categories\[0\]\)/);
+});

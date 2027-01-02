@@ -129,3 +129,14 @@ export function retainRolesForCategories(categoryIds:readonly string[],roles:rea
 export function chooseMainProfessionalRole(roles:readonly string[],role:string){
  return roles.includes(role)?[role,...roles.filter(r=>r!==role)]:[...roles];
 }
+
+
+// Main category is the first entry in the existing ordered talent_categories array.
+// Promoting a category never drops the former main category or any selected roles.
+export function chooseMainTalentCategory(categories:readonly string[],id:string){
+ if(!TALENT_CATEGORIES.some(c=>c.id===id)&&!categories.includes(id))return [...categories];
+ return [id,...Array.from(new Set(categories)).filter(c=>c!==id)];
+}
+export function talentCategoryLabel(id:string){
+ return TALENT_CATEGORIES.find(c=>c.id===id)?.title||id;
+}
