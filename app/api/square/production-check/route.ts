@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {processorId,squareRequest,verifyMerchant,type SquareConfig} from '@/lib/square-connection-core';
 export const runtime='nodejs';
@@ -10,13 +11,20 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'
 export async function POST(req:NextRequest){
  if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Use the owner test page.'},403);
  const u=await verifiedNativeAccount();if(!u?.isMasterAdmin)return reply({error:'Owner sign-in required.'},403);
+ let mode:'read_only'|'synthetic'='read_only';
+ try{
+  const raw=await req.text();if(raw.length>256)return reply({error:'Invalid check request.'},400);
+  const body=raw?JSON.parse(raw):{};
+  if(body===null||typeof body!=='object'||Array.isArray(body)||(body.mode!==undefined&&!['read_only','synthetic'].includes(body.mode)))return reply({error:'Choose a valid check.'},400);
+  if(body.mode==='synthetic')mode='synthetic';
+ }catch{return reply({error:'Invalid check request.'},400);}
  const checks:string[]=[];let stage='Check deployed production configuration',squareStatus:number|null=null;
  const token=process.env.TACH_SQUARE_ACCESS_TOKEN,merchant=process.env.TACH_SQUARE_MERCHANT_ID,location=process.env.TACH_SQUARE_LOCATION_ID,key=process.env.TACH_SQUARE_WEBHOOK_SIGNATURE_KEY;
  const checkoutEnabled=process.env.TACH_CONNECTION_CHECKOUT_ENABLED==='true';
  const fail=(error:string,status=502)=>reply({state:'needs_review',stage,checks,error,squareStatus,checkoutEnabled,liveCharges:0},status);
  if(process.env.VERCEL_ENV!=='production'||!token||!processorId(merchant)||!processorId(location)||!key)return fail('Production Square settings are incomplete or not deployed.',503);
- if(checkoutEnabled)return fail('Pause live checkout before running this pre-launch check.',409);
- checks.push('Production settings present; live checkout disabled');
+ if(mode==='synthetic'&&checkoutEnabled)return fail('Synthetic webhook tests remain restricted to paused checkout. Use the read-only connection check instead.',409);
+ checks.push('Production settings present; live checkout '+(checkoutEnabled?'enabled':'disabled'));
  const config:SquareConfig={mode:'production',token,merchant,location};
  const transport:typeof fetch=async(input,init)=>{squareStatus=null;const response=await fetch(input,init);squareStatus=response.status;return response};
  try{
@@ -37,7 +45,19 @@ export async function POST(req:NextRequest){
   if(typeof subscription.signature_key==='string'&&subscription.signature_key.length>0){
    if(subscription.signature_key!==key)return fail('The Vercel webhook signature key does not match this production subscription. Copy the existing key again without revealing it.',409);
    checks.push('Stored signature key matches Square subscription');
-  }else checks.push('Square did not expose a comparable signature key; signed delivery will verify it');
+  }else if(mode==='synthetic')checks.push('Square did not expose a comparable signature key; signed delivery will verify it');
+  if(mode==='read_only'){
+   stage='Read existing marketplace payment and email evidence';
+   const db=getSupabaseAdmin();
+   const [paid,refunded,sent,pending]=await Promise.all([
+    db.from('chef_connection_purchases').select('id',{count:'exact',head:true}).eq('status','paid'),
+    db.from('chef_connection_purchases').select('id',{count:'exact',head:true}).eq('status','refunded').not('verified_at','is',null),
+    db.from('marketplace_notifications').select('id',{count:'exact',head:true}).eq('email_status','sent'),
+    db.from('marketplace_notifications').select('id',{count:'exact',head:true}).in('email_status',['pending','sending'])
+   ]);
+   const evidence={paid:paid.error?null:paid.count,refunded:refunded.error?null:refunded.count,emailAccepted:sent.error?null:sent.count,emailQueued:pending.error?null:pending.count};
+   return reply({state:'configuration_verified',checks,checkoutEnabled,evidence,squareStatus,signatureKeyCompared:typeof subscription.signature_key==='string'&&subscription.signature_key.length>0,liveCharges:0,notice:'Read-only configuration check. No webhook was sent, no email was sent and no checkout was created. Actual payment settlement and inbox delivery require separate transaction evidence.'});
+  }
   stage='Send a synthetic Square production webhook test';
   const result=await squareRequest(config,'/v2/webhooks/subscriptions/'+sub.id+'/test',{method:'POST',body:JSON.stringify({event_type:'payment.created'})},transport);
   const rawCode=result.subscription_test_result?.status_code;
