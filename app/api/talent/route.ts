@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       roles.length > 0, categories.length > 0, city && state && zip, body.years_experience, work_background.length > 0,
       clean(body.bio).length >= 20, strings(body.skills).length > 0, opportunity_types.length > 0, availability.length > 0,
       compensation_type.length > 0, body.transportation, first_name && last_name && email && phone,
-      strings(body.certifications).length > 0, Boolean(body.has_resume), Boolean(body.has_headshot), Boolean(body.has_portfolio)
+      strings(body.certifications).length > 0, Boolean(body.has_headshot), Boolean(body.has_portfolio)
     ];
     const profile_completion = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
     const application_status = short&&(!phone||!zip||!opportunity_types.length||!availability.length)?'PROFILE INCOMPLETE':profile_completion >= 70 ? 'READY FOR REVIEW' : 'PROFILE INCOMPLETE';

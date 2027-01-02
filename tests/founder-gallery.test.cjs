@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {founderGallery,founderGalleryLabel}=require('../lib/founder-gallery.ts');
+test('only the authorized founding Passport can select the six approved public brand images',()=>{const gallery=founderGallery('TCH-DECC810D');assert.equal(gallery.length,6);assert.equal(founderGallery('TCH-12345678').length,0);assert.equal(founderGalleryLabel('TCH-12345678',gallery[0]),undefined);assert.equal(founderGalleryLabel('TCH-DECC810D','/brand/other.jpg'),undefined);assert.ok(founderGalleryLabel('TCH-DECC810D',gallery[0]));});
+test('resume is not a completion requirement',()=>{const s=require('node:fs').readFileSync('app/api/talent/route.ts','utf8');const checks=s.match(/const completionChecks = \[([\s\S]*?)\];/)[1];assert.doesNotMatch(checks,/has_resume/);assert.match(checks,/has_headshot/);assert.match(checks,/has_portfolio/);});

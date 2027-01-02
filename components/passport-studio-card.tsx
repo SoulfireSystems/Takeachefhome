@@ -1,9 +1,10 @@
 import {Studio,STUDIO_THEMES} from '@/lib/passport-studio';
+import {founderGalleryLabel} from '@/lib/founder-gallery';
 type Props={studio:Studio;passport:string;location:string;portrait?:string;cover?:string;gallery:string[];requestLink?:string};
 export default function PassportStudioCard({studio:s,passport,location,portrait,cover,gallery,requestLink}:Props){
  const t=STUDIO_THEMES[s.theme]||STUDIO_THEMES.signature;
  const sections=[['My story',s.story],['Career highlights',s.career],['Skills & specialties',s.skills],['Services & projects',s.services],['Education & self-reported credentials',s.education],['Availability & markets',s.availability]].filter(([,v])=>v);
- const pictures=gallery.length>0&&<section className="mt-7"><h2 className="font-serif text-2xl font-bold">Portfolio</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((url,i)=><img key={i} src={url} alt={'Portfolio work '+(i+1)} loading="lazy" className="aspect-square w-full rounded-lg object-cover"/>)}</div></section>;
+ const pictures=gallery.length>0&&<section className="mt-7"><h2 className="font-serif text-2xl font-bold">Portfolio</h2>{gallery.some(url=>founderGalleryLabel(passport,url))&&<p className="mt-2 text-sm text-slate-600">Selected imagery from HoneyPott Events’ published service gallery. Images illustrate the business’s service offerings.</p>}<div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((url,i)=><figure key={i}><img src={url} alt={founderGalleryLabel(passport,url)||'Portfolio work '+(i+1)} loading="lazy" className="aspect-square w-full rounded-lg object-cover"/>{founderGalleryLabel(passport,url)&&<figcaption className="mt-1 text-sm font-semibold">{founderGalleryLabel(passport,url)}</figcaption>}</figure>)}</div></section>;
  return <article className="overflow-hidden rounded-2xl border border-[#d4a64f] bg-[#fffcf5] text-[#112443] shadow-sm">
  <div style={{backgroundColor:t.background}} className="text-white"><div className="flex flex-wrap justify-between gap-2 px-5 py-3 text-xs font-bold tracking-wider"><span>THE CULINARY EXCHANGE</span><span>Talent Passport · {passport}</span></div>
  {cover&&<img src={cover} alt="Portfolio cover" className="h-44 w-full object-cover sm:h-64"/>}
