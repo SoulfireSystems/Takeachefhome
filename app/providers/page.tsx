@@ -7,7 +7,7 @@ export default async function ProviderDirectory({searchParams}:{searchParams:Pro
  const q=await searchParams, term=single(q.city).trim().toLowerCase(), category=single(q.service);
  let rows:PublicProvider[]=[];let error=false;
  try{rows=await getPublicProviders();}catch{error=true;}
- const results=rows.filter(p=>(!category||(p.services||[]).includes(category))&&(!term||[p.card_name,p.display_name,p.city,p.state,[p.city,p.state].join(', '),p.cuisine_style,p.professional_title,p.professional_type,...(p.service_areas||[]).flatMap(a=>[a.city,a.state,a.city+', '+a.state]),...(p.specialties||[])].join(' ').toLowerCase().includes(term)));
+ const results=rows.filter(p=>(!category||(p.services||[]).includes(category))&&(!term||[p.card_name,p.display_name,p.city,p.state,[p.city,p.state].join(', '),p.cuisine_style,p.professional_title,p.professional_type,p.bio,...(p.service_areas||[]).flatMap(a=>[a.city,a.state,a.city+', '+a.state]),...(p.specialties||[])].join(' ').toLowerCase().includes(term)));
  return <main className="min-h-screen bg-[#f4eedf] text-[#112443]">
  <header className="border-b border-[#d4a64f] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 p-4"><SiteBrand/><a href="/talent/join" className="rounded-md bg-[#135dff] px-4 py-3 text-center text-xs font-bold text-white">JOIN TALENT — FREE</a></div></header>
  <div className="mx-auto max-w-7xl px-4 py-8"><p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">The Culinary Exchange</p><h1 className="mt-2 font-serif text-4xl font-black sm:text-5xl">The Roster</h1><p className="mt-3 max-w-2xl">Find independent culinary and hospitality professionals, teams and food businesses.</p>

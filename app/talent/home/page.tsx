@@ -2,13 +2,13 @@
 
 import TalentPhotoGallery from '@/components/talent-photo-gallery';
 import SiteBrand from '@/components/site-brand';
-import { AVAILABILITY_CHOICES, OPPORTUNITY_TYPES } from '@/lib/talent-data';
+import { AVAILABILITY_CHOICES, OPPORTUNITY_TYPES, TALENT_CATEGORIES } from '@/lib/talent-data';
 import { useEffect, useState } from 'react';
 
 type Profile = {
   account_connected?:boolean;
   talent_id:string;first_name:string;last_name:string;professional_name:string|null;email:string;phone:string;
-  primary_role:string;secondary_roles:string[];city:string;state:string;zip:string;travel_radius:string;overnight_travel:string;
+  primary_role:string;secondary_roles:string[];talent_categories:string[];city:string;state:string;zip:string;travel_radius:string;overnight_travel:string;
   bio:string|null;application_status:string;verification_status:string;profile_completion:number;
   skills:string[];availability:string[];opportunity_types:string[];available_now:boolean;
   preferred_contact:string;resume_url:string|null;headshot_url:string|null;portfolio_urls:string[];
@@ -22,12 +22,16 @@ export default function TalentHome(){
   const [error,setError]=useState('');
   const [saving,setSaving]=useState(false);
   const [editing,setEditing]=useState(false);
+  const [roleEdit,setRoleEdit]=useState(false),[roleCategories,setRoleCategories]=useState<string[]>([]),[selectedRoles,setSelectedRoles]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
   const [draft,setDraft]=useState({phone:'',preferred_contact:'Text',city:'',state:'',zip:'',travel_radius:'',bio:'',available_now:false,availability:[] as string[],opportunity_types:[] as string[]});
 
   useEffect(()=>{fetch('/api/talent/me',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error(r.status===401?'Sign in to open your private Talent Passport.':'Unable to load your Talent Passport.');return r.json()}).then(j=>{const p=j.profile as Profile;setProfile(p);setDraft({phone:p.phone||'',preferred_contact:p.preferred_contact||'Text',city:p.city||'',state:p.state||'',zip:p.zip||'',travel_radius:p.travel_radius||'',bio:p.bio||'',available_now:!!p.available_now,availability:p.availability||[],opportunity_types:p.opportunity_types||[]})}).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[]);
 
   const save=async()=>{setSaving(true);setNotice('');try{const r=await fetch('/api/talent/me',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)});const j=await r.json();if(!r.ok)throw Error(j.error||'Unable to save');setProfile(j.profile);setEditing(false);setNotice('Your Talent Passport has been updated.')}catch(e){setNotice(e instanceof Error?e.message:'Unable to save changes.')}finally{setSaving(false)}};
+  const startRoles=()=>{if(!profile)return;setRoleCategories(profile.talent_categories||[]);setSelectedRoles([profile.primary_role,...(profile.secondary_roles||[])].filter(Boolean));setRoleEdit(true);setNotice('');};
+  const toggleRoleCategory=(id:string)=>{const next=roleCategories.includes(id)?roleCategories.filter(c=>c!==id):[...roleCategories,id];setRoleCategories(next);const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>next.includes(c.id)).flatMap(c=>[...c.roles]));setSelectedRoles(prev=>prev.filter(r=>allowed.has(r)||!TALENT_CATEGORIES.some(c=>(c.roles as readonly string[]).includes(r))));};
+  const saveRoles=async()=>{setSaving(true);setNotice('');try{const r=await fetch('/api/talent/me',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({talent_categories:roleCategories,roles:selectedRoles})});const j=await r.json();if(!r.ok)throw Error(j.error||'Unable to save roles');setProfile(j.profile);setRoleEdit(false);setNotice('Your professional roles have been updated.')}catch(e){setNotice(e instanceof Error?e.message:'Unable to save roles.')}finally{setSaving(false)}};
   const signOut=()=>{window.location.assign('/api/talent/marketplace/sign-out')};
 
   return <main className="min-h-screen bg-[#F4EEDF] text-[#101D31]">
@@ -42,6 +46,7 @@ export default function TalentHome(){
         <article className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">{profile.headshot_url&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(profile.headshot_url)&&<img src={profile.headshot_url} alt="Talent Passport portrait" className="h-28 w-24 rounded-xl object-cover object-top"/>}<div><p className="text-xs font-black uppercase tracking-[.18em] text-[#135DFF]">My Talent Passport</p><h2 className="mt-3 text-3xl font-black">{profile.professional_name||profile.first_name+' '+profile.last_name}</h2><p className="mt-2 text-slate-600">{[profile.primary_role,...(profile.secondary_roles||[])].filter(Boolean).join(' · ')} · {profile.city}, {profile.state}</p></div><button type="button" onClick={()=>{setEditing(!editing);setNotice('')}} className="rounded-full bg-[#135DFF] px-6 py-3 text-sm font-black text-white">{editing?'CANCEL EDIT':'EDIT PASSPORT'}</button></div>
           <div className="mt-7 grid gap-4 rounded-2xl bg-[#F3F7FF] p-5 sm:grid-cols-2"><div><p className="text-xs font-black uppercase tracking-wide text-slate-500">Talent ID</p><p className="mt-2 font-mono text-lg font-black">{profile.talent_id}</p></div><div><p className="text-xs font-black uppercase tracking-wide text-slate-500">Profile details</p><p className="mt-2 text-lg font-black">{profile.profile_completion}% complete</p></div><div><p className="text-xs font-black uppercase tracking-wide text-slate-500">Application</p><p className="mt-2 font-bold">{profile.application_status.replaceAll('_',' ')}</p></div><div><p className="text-xs font-black uppercase tracking-wide text-slate-500">Credentials</p><p className="mt-2 font-bold">{profile.verification_status.replaceAll('_',' ')}</p></div></div>
+          {profile.account_connected&&<section className="mt-5 rounded-xl border border-slate-300 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold">Professional roles</h3><button type="button" className="font-bold text-[#135dff] underline" onClick={()=>roleEdit?setRoleEdit(false):startRoles()}>{roleEdit?'Cancel role editing':'Change or add roles'}</button></div>{roleEdit&&<><p className="mt-2 text-sm">Select categories and every role that fits. Your first selected role is your main title.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{TALENT_CATEGORIES.map(c=><label key={c.id} className="flex gap-2 text-sm"><input type="checkbox" checked={roleCategories.includes(c.id)} onChange={()=>toggleRoleCategory(c.id)}/>{c.title}</label>)}</div><div className="mt-4 grid gap-2 sm:grid-cols-2">{Array.from(new Set([...TALENT_CATEGORIES.filter(c=>roleCategories.includes(c.id)).flatMap(c=>[...c.roles]),...selectedRoles])).map(r=><label key={r} className="flex gap-2 text-sm"><input type="checkbox" checked={selectedRoles.includes(r)} onChange={()=>setSelectedRoles(prev=>prev.includes(r)?prev.filter(x=>x!==r):[...prev,r])}/>{r}</label>)}</div><p className="mt-3 text-sm">{selectedRoles.join(' · ')||'Choose at least one role.'}</p><button disabled={saving||!roleCategories.length||!selectedRoles.length} onClick={()=>void saveRoles()} className="mt-3 rounded-lg bg-[#135dff] px-4 py-2 font-bold text-white disabled:opacity-50">Save roles</button><p className="mt-2 text-xs">Changes update your private Passport. Public listing details are managed separately.</p></>}</section>}
           {editing?<div className="mt-7 grid gap-5 sm:grid-cols-2">
             {([['Phone','phone'],['City','city'],['State abbreviation','state'],['ZIP','zip'],['Travel range','travel_radius']] as const).map(([label,key])=><label key={key} className="text-sm font-bold">{label}<input className={inputClass} value={draft[key]} onChange={e=>setDraft(p=>({...p,[key]:e.target.value}))}/></label>)}
             <label className="text-sm font-bold">Contact preference<select className={inputClass} value={draft.preferred_contact} onChange={e=>setDraft(p=>({...p,preferred_contact:e.target.value}))}><option>Text</option><option>Email</option><option>Phone</option></select></label>

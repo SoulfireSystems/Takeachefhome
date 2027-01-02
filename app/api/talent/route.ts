@@ -10,6 +10,7 @@ import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {STATE_NAMES,TALENT_CATEGORIES,OPPORTUNITY_TYPES,AVAILABILITY_CHOICES} from '@/lib/talent-data';
 
+import {staffingCampaign} from '@/lib/staffing-campaigns';
 const allowedStatuses = new Set(['NEW','PROFILE INCOMPLETE','READY FOR REVIEW','REVIEWING','APPROVED','ACTIVE','AVAILABLE NOW','MATCHED','BOOKED','INACTIVE','PAUSED','REJECTED']);
 const clean = (v: unknown, max = 500) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const strings = (v: unknown, maxItems = 30) => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean).slice(0,maxItems) : [];
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
       application_status: allowedStatuses.has(application_status) ? application_status : 'NEW',
       profile_completion,
       source: clean(body.source, 80) || 'talent-site',
-      referral_source: clean(body.referral_source, 100) || null,
+      referral_source: short?staffingCampaign(body.referral_source):clean(body.referral_source, 100) || null,
       hear_about: clean(body.hear_about, 80) || null,
       communications_consent: Boolean(body.communications_consent),
       marketing_consent: Boolean(body.marketing_consent),

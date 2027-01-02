@@ -1,12 +1,12 @@
 export const TALENT_CATEGORIES = [
-  { id: 'kitchen', title: 'Kitchen', line: 'Restaurant, hotel, banquet and production kitchens.', roles: ['Chef','Executive Chef','Sous Chef','Line Cook','Prep Cook','Grill Cook','Fry Cook','Breakfast Cook','Pastry Cook','Baker','Butcher','Garde Manger','Kitchen Manager','Dish / Utility'] },
+  { id: 'kitchen', title: 'Kitchen', line: 'Restaurant, hotel, banquet and production kitchens.', roles: ['Chef','Executive Chef','Sous Chef','Line Cook','Prep Cook','Grill Cook','Fry Cook','Breakfast Cook','Pastry Cook','Baker','Butcher','Garde Manger','Kitchen Manager','Dish / Utility','Dishwasher','Kitchen Porter','Steward'] },
   { id: 'private-chefs', title: 'Private + Personal Chefs', line: 'In-home, travel, villa, family and residency work.', roles: ['Private Chef','Personal Chef','Vacation Chef','Villa Chef','Travel Chef','Meal Prep Chef','Family Chef','Chef Residency','Yacht Chef','Specialty Diet Chef'] },
-  { id: 'catering-events', title: 'Catering + Events', line: 'Weddings, corporate, celebrations, festivals and event crews.', roles: ['Catering Chef','Event Cook','Banquet Cook','Catering Assistant','Event Captain','Server','Banquet Server','Bartender','Barback','Runner','Busser','Setup / Breakdown Crew','Dish / Utility','Event Lead'] },
+  { id: 'catering-events', title: 'Catering + Events', line: 'Weddings, corporate, celebrations, festivals and event crews.', roles: ['Catering Chef','Event Cook','Banquet Cook','Catering Assistant','Event Captain','Server','Banquet Server','Bartender','Barback','Runner','Busser','Setup / Breakdown Crew','Dish / Utility','Event Lead','Banquet Captain','Buffet Attendant','Event Coordinator','Event Manager','Catering Manager','Banquet Manager'] },
   { id: 'prep-production', title: 'Prep + Production', line: 'Outsourced prep and production connected to Prep Your Shift™.', roles: ['Prep Partner','Production Cook','Batch Cook','Sauce Production','Produce Prep','Protein Prep','Seafood Prep','Butchery','Pastry Production','Meal Component Production','Packaging + Labeling'] },
   { id: 'food-businesses', title: 'Food Businesses', line: 'Independent operators building a bookable culinary business.', roles: ['Caterer','Food Truck','Mobile Food Vendor','Pop-Up Operator','Meal Prep Company','Bakery','Dessert Business','Personal Chef Company','Private Chef Company','Specialty Food Producer'] },
-  { id: 'foh', title: 'Front of House + Hospitality', line: 'Guest-facing professionals who make service run.', roles: ['Server','Bartender','Bar Lead','Event Captain','Host','Hospitality Lead','Guest Experience','Banquet Staff','Event Staff'] },
+  { id: 'foh', title: 'Front of House + Hospitality', line: 'Servers, beverage staff, event leaders and guest services.', roles: ['Server','Banquet Server','Fine Dining Server','Food Runner','Runner','Busser','Buffet Attendant','Bartender','Barback','Bar Lead','Mixologist','Barista','Sommelier','Event Captain','Banquet Captain','Host','Hospitality Lead','Guest Experience','Banquet Staff','Event Staff','Coat Check Attendant','Butler','Hospitality Attendant','Banquet Manager','Restaurant Manager','Event Coordinator','Event Manager','Setup / Breakdown Crew'] },
   { id: 'specialty', title: 'Specialty Talent', line: 'Distinct culinary crafts, beverage, live fire and dietary skill.', roles: ['Cake Artist','Pastry Chef','Pitmaster','Sushi Chef','Raw Bar / Oyster Professional','Mixologist','Sommelier','Coffee / Barista Professional','Carver','Live-Fire Cook','Seafood Specialist','Vegan / Plant-Based Chef','Dietary / Allergy-Sensitive Specialist'] },
-  { id: 'support', title: 'Culinary Support', line: 'Operations, instruction, development, logistics and content.', roles: ['Purchasing','Kitchen Manager','Food Production Manager','Event Logistics','Catering Operations','Culinary Instructor','Menu Development','Recipe Development','Food Stylist','Culinary Content Creator','Food Photographer'] },
+  { id: 'support', title: 'Culinary Support', line: 'Operations, instruction, development, logistics and content.', roles: ['Purchasing','Kitchen Manager','Food Production Manager','Event Logistics','Catering Operations','Culinary Instructor','Menu Development','Recipe Development','Food Stylist','Culinary Content Creator','Food Photographer','Stewarding Supervisor','Restaurant Consultant'] },
   { id: 'other', title: 'Other / Tell Us What You Do', line: 'Your lane does not have to fit a box.', roles: ['Other'] },
 ] as const;
 
@@ -45,3 +45,13 @@ export const CUISINE_TAGS = ['Southern','Global','Caribbean','Latin','Italian','
 export const WORK_BACKGROUNDS = ['Restaurant','Hotel / Resort','Catering','Private Chef','Personal Chef','Banquets','Institutional Food Service','Food Truck','Bakery','Meal Prep','Events','Production Kitchen','Corporate Dining','Military / Government Food Service','Other'];
 
 export const AVAILABILITY_CHOICES = ['Full-time','Part-time','Weekday mornings','Weekday afternoons','Weekday evenings','Friday','Saturday','Sunday','Weekends','Overnight','On-call / Last-minute','Flexible'] as const;
+
+export function professionalRoleUpdate(categories:unknown,roles:unknown,previousCategories:readonly string[]=[],previousRoles:readonly string[]=[]){
+ if(!Array.isArray(categories)||!Array.isArray(roles)||categories.length<1||categories.length>15||roles.length<1||roles.length>120||!categories.every(x=>typeof x==='string')||!roles.every(x=>typeof x==='string'))return null;
+ const cats=Array.from(new Set<string>(categories)),selected=Array.from(new Set<string>(roles));
+ const canonical=new Set<string>(TALENT_CATEGORIES.map(c=>c.id));
+ if(!cats.every(c=>canonical.has(c)||previousCategories.includes(c)))return null;
+ const allowed=new Set<string>(TALENT_CATEGORIES.filter(c=>cats.includes(c.id)).flatMap(c=>[...c.roles]));
+ if(!selected.every(r=>allowed.has(r)||previousRoles.includes(r)&&!TALENT_CATEGORIES.some(c=>(c.roles as readonly string[]).includes(r))))return null;
+ return {talent_categories:cats,primary_role:selected[0],secondary_roles:selected.slice(1)};
+}

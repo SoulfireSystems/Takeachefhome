@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from './supabase-server';
 
 export const services: Record<string,string> = {
  'private-chef':'Private Chef', catering:'Catering', 'meal-prep':'Meal Prep',
- 'food-truck':'Food Truck', experience:'Experiences', class:'Cooking Classes', 'event-staffing':'Hospitality & Event Services', 'culinary-business':'Culinary & Business Support', 'prep-production':'Prep & Production'
+ 'food-truck':'Food Truck', experience:'Experiences', class:'Cooking Classes', 'event-staffing':'Event Staffing & Hospitality', 'culinary-business':'Culinary & Business Support', 'prep-production':'Prep & Production'
 };
 export type PublicProvider = {
  id:string; card_number:number|null; card_name:string|null; display_name:string;
@@ -34,10 +34,10 @@ export async function getPublicProvider(id:string){
  if(error)throw Error('Provider directory unavailable');
  return data as PublicProvider|null;
 }
-const deptTags:Record<string,string[]>={'private-chef':['Private Chef'],catering:['Catering'],'meal-prep':['Meal Prep'],'food-truck':['Food Truck'],experience:['Experiences'],class:['Classes + Culinary Learning','Cooking Classes']};
+const deptTags:Record<string,string[]>={'private-chef':['Private Chef'],catering:['Catering'],'meal-prep':['Meal Prep'],'food-truck':['Food Truck'],experience:['Experiences'],class:['Classes + Culinary Learning','Cooking Classes'],'event-staffing':['Event Staffing & Hospitality','Hospitality & Event Services']};
 export function providerFeed(department:string, config:{services?:string[];allProviders?:boolean}, rows:PublicProvider[]){
  const targets=new Set((config.services||[]).map(s=>s.toLowerCase()));
- const departmentCodes:Record<string,string>={'private-chefs':'private-chef',catering:'catering','meal-prep':'meal-prep','food-trucks':'food-truck',experiences:'experience',classes:'class'};
+ const departmentCodes:Record<string,string>={'private-chefs':'private-chef',catering:'catering','meal-prep':'meal-prep','food-trucks':'food-truck',experiences:'experience',classes:'class','event-staffing':'event-staffing'};
  return rows.flatMap(p=>{
   const tags=(p.services||[]).flatMap(s=>deptTags[s]||[services[s]||s]);
   if(!config.allProviders&&!((p.services||[]).includes(departmentCodes[department])||tags.some(tag=>targets.has(tag.toLowerCase()))))return [];

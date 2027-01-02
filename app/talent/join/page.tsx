@@ -1,12 +1,15 @@
 'use client';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import TalentTurnstile from '@/components/talent-turnstile';
 import SiteBrand from '@/components/site-brand';
 import { STATE_NAMES, TALENT_CATEGORIES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
 
+import {staffingCampaign} from '@/lib/staffing-campaigns';
 const field='mt-1 block w-full rounded-lg border border-[#9caac0] bg-white px-3 py-3 text-[#112443] focus:outline-[#135dff]';
 export default function JoinTalent(){
  const [categories,setCategories]=useState<string[]>([]);
+ const [campaign,setCampaign]=useState<string|null>(null);
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);const ref=staffingCampaign(q.get('ref'));if(ref)setCampaign(ref);if(q.get('category')==='foh'||ref)setCategories(prev=>prev.length?prev:['foh']);},[]);
  const [roles,setRoles]=useState<string[]>([]);
  const [availability,setAvailability]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
@@ -29,7 +32,7 @@ export default function JoinTalent(){
     turnstileToken,account_signup:true,password:String(f.get('password')||''),first_name:v('first_name'),last_name:v('last_name'),professional_name:v('professional_name'),email:v('email'),phone:v('phone'),
     account_type:v('account_type'),talent_categories:categories,roles,city:v('city'),state:v('state'),zip:v('zip'),
     opportunity_types:f.getAll('opportunity_types'),availability,communications_consent:f.get('consent')==='on',
-    preferred_contact:'Email',bio:v('bio'),source:'marketplace-studio-join'
+    preferred_contact:'Email',bio:v('bio'),source:'marketplace-studio-join',referral_source:campaign
    })});
    const data=await res.json();if(!res.ok||!data.talent_id)throw Error(data.error||'We could not save your registration. Please try again.');
    setSaved(data.talent_id);setAccountSetup(data.accountSetup||'needs-setup');
