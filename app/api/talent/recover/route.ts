@@ -38,8 +38,9 @@ export async function POST(req:NextRequest){
   if(!profile||!recoverableDraft(profile,owner.email,requestedId)||talentSafetyCodes(profile).length)return unavailable();
   const status=membershipStatus(profile,true,false);
   // Preserve the original record and reject concurrent updates/linking.
-  const saved=await db.from('talent_profiles').update({account_id:owner.id,application_status:status,updated_at:new Date().toISOString()}).eq('id',String(profile.id)).eq('talent_id',requestedId).eq('email',owner.email).eq('source','marketplace-studio-join').is('account_id',null).eq('application_status',String(profile.application_status)).eq('updated_at',String(profile.updated_at)).select('id').maybeSingle();
+  const saved=await db.from('talent_profiles').update({account_id:owner.id,application_status:status,updated_at:new Date().toISOString()}).eq('id',String(profile.id)).eq('talent_id',requestedId).eq('email',owner.email).eq('source',String(profile.source)).is('account_id',null).eq('application_status',String(profile.application_status)).eq('updated_at',String(profile.updated_at)).select('id').maybeSingle();
   if(saved.error||!saved.data)return unavailable();
   return out({ok:true,next:'/talent/home'});
  }catch{return out({error:'Recovery is temporarily unavailable. Your saved Passport is not lost.'},503);}
 }
+
