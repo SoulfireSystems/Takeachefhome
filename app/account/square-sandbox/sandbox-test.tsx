@@ -40,7 +40,7 @@ function SquareProductionCheck(){
    {result.checks?.map((v,i)=><p key={i} className="text-green-800">✓ {v}</p>)}
    {result.error&&<p className="text-red-800">{result.error}</p>}
    {result.signatureKeyCompared===false&&<p>Square did not expose its signature key for comparison. Signed webhook delivery remains unverified.</p>}
-   {result.notice&&<p>{result.notice}</p>
+   {result.notice&&<p>{result.notice}</p>}
    {typeof result.squareStatus==='number'&&<p>Square API status: {result.squareStatus}</p>}
    {typeof result.deliveryStatus==='number'&&<p>Website webhook response: HTTP {result.deliveryStatus}</p>}
    {typeof result.checkoutEnabled==='boolean'&&<p>Live checkout: {result.checkoutEnabled?'enabled':'disabled'}</p>}
