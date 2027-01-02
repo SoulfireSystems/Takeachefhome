@@ -26,7 +26,7 @@ export default function TalentHome() {
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">Whether you work independently or operate a team, introduce yourself once through your Talent Passport. Let us know where you serve and the opportunities that fit you.</p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a href="/talent/join" className="rounded-full bg-[#81ADFF] px-7 py-4 text-sm font-black text-[#101D31] shadow-lg shadow-black/20">JOIN THE TALENT NETWORK — FREE</a>
-            <a href="#how-it-works" className="text-sm font-bold text-white underline decoration-white/50 underline-offset-4">How it works</a>
+            <a href="#how-it-works" className="text-sm font-bold text-white underline decoration-white/50 underline-offset-4">How it works</a><a href="/talent/public/TCH-DECC810D" className="text-sm font-bold text-[#A5C6FF] underline underline-offset-4">View an example Passport — Chef Gregg</a>
           </div>
           <p className="mt-6 text-xs text-slate-400">Open to qualified culinary, hospitality, event and food-service talent across the United States.</p>
         </div>
