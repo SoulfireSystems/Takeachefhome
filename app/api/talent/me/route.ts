@@ -4,6 +4,7 @@ import { getTalentProfileId, TALENT_COOKIE, talentCookieOptions } from '@/lib/ta
 
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {membershipStatus,talentSafetyCodes} from '@/lib/talent-approval';
+import {professionalRoleUpdate} from '@/lib/talent-data';
 const fields = 'account_id,communications_consent,talent_id,first_name,last_name,professional_name,email,phone,preferred_contact,primary_role,secondary_roles,talent_categories,city,state,zip,travel_radius,overnight_travel,years_experience,work_background,bio,skills,cuisine_specialties,opportunity_types,availability,available_now,earliest_start,compensation_type,compensation_min,compensation_max,transportation,certifications,application_status,verification_status,profile_completion,resume_url,headshot_url,portfolio_urls,created_at';
 
 export async function GET() {
@@ -31,14 +32,22 @@ export async function PATCH(req:NextRequest) {
   }
   if(typeof body.available_now==='boolean') update.available_now=body.available_now;
   if(typeof body.state==='string' && /^[A-Z]{2}$/i.test(body.state)) update.state=body.state.toUpperCase();
-  if(!Object.keys(update).length)return NextResponse.json({error:'No editable changes supplied'},{status:400});
-  if('city' in update && !update.city || 'zip' in update && !update.zip) return NextResponse.json({error:'City and ZIP cannot be empty'},{status:400});
+  const roleEdit='roles' in body||'talent_categories' in body;
+  if(roleEdit&&req.headers.get('origin')!==new URL(req.url).origin)return NextResponse.json({error:'Use the Talent Passport on this website.'},{status:403});
+  if(!Object.keys(update).length&&!roleEdit)return NextResponse.json({error:'No editable changes supplied'},{status:400});
+  if('city' in update && !update.city || typeof update.zip==='string'&&update.zip&&!/^\d{5}(-\d{4})?$/.test(update.zip)) return NextResponse.json({error:'Enter a city and a valid ZIP if provided'},{status:400});
   const safety=talentSafetyCodes(update);
   if(safety.length){console.info('Talent profile edit stopped',safety.join(','));return NextResponse.json({error:'Remove unsafe links, code, or requests for security codes or unusual payments. Your saved profile is unchanged.'},{status:422});}
   const db=getSupabaseAdmin();
   const owner=await verifiedNativeAccount();
   const {data:before,error:lookupError}=await db.from('talent_profiles').select(fields).eq('id',id).single();
   if(lookupError||!before)return NextResponse.json({error:'Unable to load changes'},{status:503});
+  if(roleEdit){
+    if(!owner||before.account_id!==owner.id||before.email.trim().toLowerCase()!==owner.email||['REMOVED','REVIEWING','PAUSED','REJECTED','INACTIVE'].includes(before.application_status))return NextResponse.json({error:'Connect your verified account or resolve its review status before editing roles.'},{status:403});
+    const changes=professionalRoleUpdate(body.talent_categories,body.roles,before.talent_categories||[],[before.primary_role,...(before.secondary_roles||[])]);
+    if(!changes||talentSafetyCodes(changes).length)return NextResponse.json({error:'Choose at least one valid work category and professional role.'},{status:400});
+    Object.assign(update,changes);
+  }
   if(owner&&before.account_id===owner.id&&before.email.trim().toLowerCase()===owner.email){
     const duplicate=await db.from('talent_profiles').select('id').eq('email',before.email).neq('id',id).limit(1);
     if(duplicate.error)return NextResponse.json({error:'Unable to check membership'},{status:503});
