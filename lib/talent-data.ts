@@ -6,6 +6,7 @@ export const TALENT_CATEGORIES = [
   { id: 'food-businesses', title: 'Food Businesses', line: 'Independent operators building a bookable culinary business.', roles: ['Caterer','Food Truck','Mobile Food Vendor','Pop-Up Operator','Meal Prep Company','Bakery','Dessert Business','Personal Chef Company','Private Chef Company','Specialty Food Producer'] },
   { id: 'foh', title: 'Front of House + Hospitality', line: 'Servers, beverage staff, event leaders and guest services.', roles: ['Server','Banquet Server','Fine Dining Server','Food Runner','Runner','Busser','Buffet Attendant','Bartender','Barback','Bar Lead','Mixologist','Barista','Sommelier','Event Captain','Banquet Captain','Host','Hospitality Lead','Guest Experience','Banquet Staff','Event Staff','Coat Check Attendant','Butler','Hospitality Attendant','Banquet Manager','Restaurant Manager','Event Coordinator','Event Manager','Setup / Breakdown Crew'] },
   { id: 'specialty', title: 'Specialty Talent', line: 'Distinct culinary crafts, beverage, live fire and dietary skill.', roles: ['Cake Artist','Pastry Chef','Pitmaster','Sushi Chef','Raw Bar / Oyster Professional','Mixologist','Sommelier','Coffee / Barista Professional','Carver','Live-Fire Cook','Seafood Specialist','Vegan / Plant-Based Chef','Dietary / Allergy-Sensitive Specialist'] },
+  { id: 'education', title: 'Culinary Education & Training', line: 'Cooking classes, culinary workshops and professional training.', roles: ['Culinary Instructor','Cooking Instructor','Culinary Educator','Baking & Pastry Instructor','Culinary Workshop Facilitator','Professional Kitchen Trainer','Food Safety Instructor','Online Cooking Instructor'] },
   { id: 'support', title: 'Culinary Support', line: 'Operations, instruction, development, logistics and content.', roles: ['Purchasing','Kitchen Manager','Food Production Manager','Event Logistics','Catering Operations','Culinary Instructor','Menu Development','Recipe Development','Food Stylist','Culinary Content Creator','Food Photographer','Stewarding Supervisor','Restaurant Consultant'] },
   { id: 'other', title: 'Other / Tell Us What You Do', line: 'Your lane does not have to fit a box.', roles: ['Other'] },
 ] as const;
@@ -98,6 +99,10 @@ export const TALENT_ROLE_GROUPS:Record<string,readonly RoleDisplayGroup[]>={
   {title:'Pastry & cake',roles:['Cake Artist','Pastry Chef']},
   {title:'Beverage specialties',roles:['Mixologist','Sommelier','Coffee / Barista Professional']}
  ],
+ education:[
+  {title:'Classes & culinary instruction',roles:['Culinary Instructor','Cooking Instructor','Culinary Educator','Baking & Pastry Instructor','Culinary Workshop Facilitator','Online Cooking Instructor']},
+  {title:'Professional training',roles:['Professional Kitchen Trainer','Food Safety Instructor']}
+ ],
  support:[
   {title:'Operations & management',roles:['Purchasing','Kitchen Manager','Food Production Manager','Event Logistics','Catering Operations','Stewarding Supervisor','Restaurant Consultant']},
   {title:'Education & development',roles:['Culinary Instructor','Menu Development','Recipe Development']},
@@ -140,3 +145,4 @@ export function chooseMainTalentCategory(categories:readonly string[],id:string)
 export function talentCategoryLabel(id:string){
  return TALENT_CATEGORIES.find(c=>c.id===id)?.title||id;
 }
+

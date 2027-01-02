@@ -48,3 +48,16 @@ test('main category selector is shared across signup, Passport and profile editi
  assert.match(picker,/onChange\(chooseMainTalentCategory\(categories,id\),roles\)/);
  const home=fs.readFileSync('app/talent/home/page.tsx','utf8');assert.match(home,/talentCategoryLabel\(profile.talent_categories\[0\]\)/);
 });
+
+test('education is a standalone lane with grouped roles and backwards-compatible instructors',()=>{
+ const category=TALENT_CATEGORIES.find(c=>c.id==='education');assert.equal(category.title,'Culinary Education & Training');
+ for(const role of ['Culinary Instructor','Cooking Instructor','Culinary Educator','Baking & Pastry Instructor','Culinary Workshop Facilitator','Professional Kitchen Trainer','Food Safety Instructor','Online Cooking Instructor'])assert.ok(category.roles.includes(role));
+ assert.deepEqual(professionalRoleUpdate(['education'],['Cooking Instructor','Food Safety Instructor']),{talent_categories:['education'],primary_role:'Cooking Instructor',secondary_roles:['Food Safety Instructor']});
+ assert.ok(professionalRoleUpdate(['support'],['Culinary Instructor']));
+ const roles=selectedRoleSections(['education','support']).flatMap(s=>s.groups.flatMap(g=>g.roles));assert.equal(roles.filter(r=>r==='Culinary Instructor').length,1);
+ assert.deepEqual(retainRolesForCategories(['education'],['Culinary Instructor']),['Culinary Instructor']);
+});
+test('direct join links preselect any valid category including education',()=>{
+ const join=fs.readFileSync('app/talent/join/page.tsx','utf8');
+ assert.match(join,/TALENT_CATEGORIES.find\(c=>c.id===requested\)/);
+});

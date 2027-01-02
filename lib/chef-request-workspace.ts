@@ -55,3 +55,20 @@ export function normalizeMarketplaceService(value:string):MarketplaceService|''{
  // not an unsupported promise that a provider can supply every role in a mixed crew.
 export const STAFFING_ROLE_GROUPS=selectedRoleSections(['foh','catering-events']);
 export const STAFFING_ROLE_OPTIONS=STAFFING_ROLE_GROUPS.flatMap(section=>section.groups.flatMap(group=>group.roles));
+
+
+// Suggestions only: a Passport describes capabilities, not a commitment to sell a service.
+export function suggestedMarketplaceServices(categories:unknown,roles:unknown):MarketplaceService[]{
+ const cats=new Set(Array.isArray(categories)?categories:[]), selected=new Set(Array.isArray(roles)?roles:[]);
+ const hasRole=(values:readonly string[])=>values.some(role=>selected.has(role));
+ const results:MarketplaceService[]=[];
+ const add=(id:MarketplaceService)=>{if(!results.includes(id))results.push(id)};
+ if(cats.has('education')||hasRole(['Culinary Instructor','Cooking Instructor','Culinary Educator','Baking & Pastry Instructor','Culinary Workshop Facilitator','Professional Kitchen Trainer','Food Safety Instructor','Online Cooking Instructor']))add('class');
+ if(cats.has('private-chefs')||hasRole(['Private Chef','Personal Chef','Private Chef Company','Personal Chef Company','Family Chef','Vacation Chef','Villa Chef']))add('private-chef');
+ if(hasRole(['Meal Prep Chef','Meal Prep Company']))add('meal-prep');
+ if(hasRole(['Caterer','Catering Chef','Catering Manager']))add('catering');
+ if(hasRole(['Food Truck','Mobile Food Vendor']))add('food-truck');
+ if(cats.has('foh')||hasRole(['Server','Banquet Server','Fine Dining Server','Bartender','Event Captain','Banquet Captain','Event Staff','Event Lead','Setup / Breakdown Crew']))add('event-staffing');
+ if(hasRole(['Restaurant Consultant','Menu Development','Recipe Development','Food Stylist','Culinary Content Creator','Food Photographer','Purchasing','Event Logistics','Catering Operations']))add('culinary-business');
+ return results;
+}

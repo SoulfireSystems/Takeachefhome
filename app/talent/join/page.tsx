@@ -3,14 +3,14 @@ import { FormEvent, useEffect, useState } from 'react';
 import TalentTurnstile from '@/components/talent-turnstile';
 import TalentRolePicker from '@/components/talent-role-picker';
 import SiteBrand from '@/components/site-brand';
-import { STATE_NAMES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES } from '@/lib/talent-data';
+import { STATE_NAMES, OPPORTUNITY_TYPES, AVAILABILITY_CHOICES, TALENT_CATEGORIES } from '@/lib/talent-data';
 
 import {staffingCampaign} from '@/lib/staffing-campaigns';
 const field='mt-1 block w-full rounded-lg border border-[#9caac0] bg-white px-3 py-3 text-[#112443] focus:outline-[#135dff]';
 export default function JoinTalent(){
  const [categories,setCategories]=useState<string[]>([]);
  const [campaign,setCampaign]=useState<string|null>(null);
- useEffect(()=>{const q=new URLSearchParams(window.location.search);const ref=staffingCampaign(q.get('ref'));if(ref)setCampaign(ref);if(q.get('category')==='foh'||ref)setCategories(prev=>prev.length?prev:['foh']);},[]);
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);const ref=staffingCampaign(q.get('ref'));if(ref)setCampaign(ref);const requested=q.get('category');const category=TALENT_CATEGORIES.find(c=>c.id===requested)?.id||(ref?'foh':'');if(category)setCategories(prev=>prev.length?prev:[category]);},[]);
  const [roles,setRoles]=useState<string[]>([]);
  const [availability,setAvailability]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
@@ -44,7 +44,7 @@ export default function JoinTalent(){
  <p className="text-xs font-bold uppercase tracking-widest text-[#135dff]">The Culinary Exchange</p>
  <h1 className="mt-3 font-serif text-4xl font-bold sm:text-5xl">Join the Talent Network</h1>
  <p className="mt-3 leading-7">Create your free Talent Passport. No signup fee, no subscription, no worker application fee and no fee to submit a quote. Create your account today. Add photos, work preferences and a service listing later.</p>
- {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p>{accountSetup==='confirm-email'?<><p className="mt-2 font-semibold">Check your inbox to confirm your email.</p><p className="mt-2">Open the confirmation link in this browser. Your account and Passport will connect automatically. You can add photos and work details later.</p><p className="mt-4 text-sm">No email yet? Check spam or <a className="underline" href="/talent/activate">resume account setup</a>.</p></>:accountSetup==='ready'?<p className="mt-2">Opening your Passport…</p>:<><p className="mt-2">Your Passport is saved, but we could not finish sending your account confirmation. Do not register again. Resume your saved registration or sign in if you already have an account.</p><a href="/talent/activate" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Set my password and finish registration</a></>}</div>:
+ {saved?<div className="mt-7 rounded-xl border border-green-700 bg-white p-6" role="status"><h2 className="text-2xl font-bold">Your registration is saved.</h2><p className="mt-3">Your Talent ID: <strong>{saved}</strong></p>{accountSetup==='confirm-email'?<><p className="mt-2 font-semibold">Check your inbox to confirm your email.</p><p className="mt-2">Open the confirmation link in this browser. Your account and Passport will connect automatically. After confirmation, publish your free service listing to receive client requests, or add photos and work details later.</p><p className="mt-4 text-sm">No email yet? Check spam or <a className="underline" href="/talent/activate">resume account setup</a>.</p></>:accountSetup==='ready'?<p className="mt-2">Opening your Passport…</p>:<><p className="mt-2">Your Passport is saved, but we could not finish sending your account confirmation. Do not register again. Resume your saved registration or sign in if you already have an account.</p><a href="/talent/activate" className="mt-5 inline-block rounded-lg bg-[#135dff] px-5 py-3 font-bold text-white">Set my password and finish registration</a></>}</div>:
  <form onSubmit={submit} className="mt-6 space-y-5 rounded-xl border border-[#173889] bg-[#fffcf5] p-5 sm:p-7">
  <div className="grid gap-4 sm:grid-cols-2"><label>First name<input name="first_name" autoComplete="given-name" required className={field}/></label><label>Last name<input name="last_name" autoComplete="family-name" required className={field}/></label></div>
  <label className="block">How do you work?<select name="account_type" required className={field}><option value="">Choose</option><option>Solo professional</option><option>Business / team</option></select></label>
@@ -62,3 +62,4 @@ export default function JoinTalent(){
  </form>}
  </section></main>
 }
+
