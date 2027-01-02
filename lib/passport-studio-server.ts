@@ -3,9 +3,10 @@ import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {galleryPhotos,ownedPhoto} from '@/lib/talent-media';
 import {cleanStudio,passportSlug,PUBLIC_STUDIO_STATUSES,Studio} from '@/lib/passport-studio';
+import {founderGallery} from '@/lib/founder-gallery';
 export const studioFields='id,talent_id,account_id,email,application_status,professional_name,primary_role,city,state,headshot_url,portfolio_urls';
-export function photoChoices(p:{id:string;headshot_url:unknown;portfolio_urls:unknown}){
- return {portrait:ownedPhoto(p.headshot_url,p.id,'headshot')?p.headshot_url:typeof p.headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(p.headshot_url)?p.headshot_url:'',gallery:galleryPhotos(p.portfolio_urls,p.id).slice(0,12)};
+export function photoChoices(p:{id:string;talent_id:string;headshot_url:unknown;portfolio_urls:unknown}){
+ return {portrait:ownedPhoto(p.headshot_url,p.id,'headshot')?p.headshot_url:typeof p.headshot_url==='string'&&/^\/brand\/[a-zA-Z0-9_.-]+$/.test(p.headshot_url)?p.headshot_url:'',gallery:[...galleryPhotos(p.portfolio_urls,p.id),...founderGallery(p.talent_id)].slice(0,12)};
 }
 export async function ownerStudio(){
  const user=await verifiedNativeAccount();if(!user)return null;
