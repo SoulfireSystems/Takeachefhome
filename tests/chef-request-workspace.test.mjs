@@ -7,3 +7,30 @@ test('quotes require price and terms, with cents-safe conversion',()=>{assert.eq
 test('malformed conversation identifiers are rejected',()=>{assert.equal(idOk('12345678-1234-1234-1234-123456789abc'),true);assert.equal(idOk('abc'),false);assert.equal(idOk(null),false)});
 
 test('all marketplace service categories persist and unknown categories are rejected',()=>{const draft={subject:'Request',details:'A detailed service request'};for(const [category] of MARKETPLACE_SERVICES)assert.deepEqual(marketplaceRequestFields({...draft,category}),{...draft,category});assert.equal(marketplaceRequestFields({...draft,category:'invalid'}),null);assert.equal(marketplaceRequestFields({...draft,category:null}),null);assert.equal(marketplaceRequestFields(draft).category,'private-chef');});
+
+
+test('every marketplace service belongs to exactly one clearly labeled group',async()=>{
+ const {MARKETPLACE_SERVICE_GROUPS}=await import('../lib/chef-request-workspace.ts');
+ const ids=MARKETPLACE_SERVICE_GROUPS.flatMap(g=>g.services);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual([...ids].sort(),MARKETPLACE_SERVICES.map(s=>s[0]).sort());
+ assert.deepEqual(MARKETPLACE_SERVICE_GROUPS.find(g=>g.title==='Hospitality & event staffing').services,['event-staffing']);
+});
+test('department URLs retain the existing canonical category and unknown links do not default to chef',async()=>{
+ const {normalizeMarketplaceService}=await import('../lib/chef-request-workspace.ts');
+ for(const [id] of MARKETPLACE_SERVICES)assert.equal(normalizeMarketplaceService(id),id);
+ assert.equal(normalizeMarketplaceService('Hospitality Event Services'),'event-staffing');
+ assert.equal(normalizeMarketplaceService('Cooking Classes'),'class');
+ assert.equal(normalizeMarketplaceService('unknown'),'');
+ assert.equal(normalizeMarketplaceService('constructor'),'');
+});
+test('staffing briefs preserve valid role selections and reject arbitrary or mismatched roles',async()=>{
+ const {STAFFING_ROLE_OPTIONS}=await import('../lib/chef-request-workspace.ts');
+ assert.equal(new Set(STAFFING_ROLE_OPTIONS).size,STAFFING_ROLE_OPTIONS.length);
+ const draft={subject:'Wedding crew',details:'Five-hour reception',category:'event-staffing'};
+ assert.deepEqual(marketplaceRequestFields({...draft,staff_roles:['Banquet Server','Bartender','Bartender']}),{...draft,details:draft.details+'\nRequested staff roles: Banquet Server, Bartender'});
+ assert.deepEqual(marketplaceRequestFields({...draft,staff_roles:[]}),draft);
+ assert.equal(marketplaceRequestFields({...draft,staff_roles:['Not a role']}),null);
+ assert.equal(marketplaceRequestFields({...draft,category:'private-chef',staff_roles:['Bartender']}),null);
+ assert.equal(marketplaceRequestFields({...draft,details:'a'.repeat(5000),staff_roles:['Bartender']}),null);
+});
