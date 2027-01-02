@@ -34,3 +34,24 @@ test('staffing briefs preserve valid role selections and reject arbitrary or mis
  assert.equal(marketplaceRequestFields({...draft,category:'private-chef',staff_roles:['Bartender']}),null);
  assert.equal(marketplaceRequestFields({...draft,details:'a'.repeat(5000),staff_roles:['Bartender']}),null);
 });
+
+test('classes are suggested for teachers including legacy culinary instructors, never silently published',async()=>{
+ const {suggestedMarketplaceServices}=await import('../lib/chef-request-workspace.ts');
+ assert.deepEqual(suggestedMarketplaceServices(['education'],['Cooking Instructor']),['class']);
+ assert.deepEqual(suggestedMarketplaceServices(['support'],['Culinary Instructor']),['class']);
+ assert.deepEqual(suggestedMarketplaceServices(['education','foh'],['Culinary Instructor','Banquet Server']),['class','event-staffing']);
+ assert.deepEqual(suggestedMarketplaceServices(['kitchen'],['Line Cook']),[]);
+ assert.deepEqual(suggestedMarketplaceServices(['food-businesses'],['Food Truck','Meal Prep Company']),['meal-prep','food-truck']);
+ const fs=await import('node:fs');const listing=fs.readFileSync('app/talent/listing/page.tsx','utf8');
+ assert.match(listing,/Use suggested services/);
+ assert.match(listing,/confirm_public:consent/);
+ assert.match(listing,/services:v.listing.services\|\|\[\]/);
+ assert.match(listing,/!desk.listing&&!!desk.suggestedServices/);
+});
+test('class department connects teachers, customers and directory to native marketplace paths',async()=>{
+ const fs=await import('node:fs');const html=fs.readFileSync('public/exchange/classes/index.html','utf8');
+ assert.match(html,/href="\/talent\/join\?category=education"/);
+ assert.match(html,/href="\/providers\?service=class">Browse instructors/);
+ assert.match(html,/href="\/marketplace-requests\?service=class"/);
+ assert.doesNotMatch(html,/href="\/my-request"|href="\/classes">Browse instructors/);
+});

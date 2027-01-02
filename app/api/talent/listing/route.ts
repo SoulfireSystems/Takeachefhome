@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifiedNativeAccount} from '@/lib/native-account';
 import {getSupabaseAdmin} from '@/lib/supabase-server';
 import {isMarketplaceService} from '@/lib/marketplace-services';
+import {suggestedMarketplaceServices} from '@/lib/chef-request-workspace';
 import {marketplaceListingEligible,APPROVAL_FIELDS,talentSafetyCodes} from '@/lib/talent-approval';
 export const dynamic='force-dynamic';
 const out=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -21,7 +22,7 @@ export async function GET(){
   ]);
   if(listing.error||legacy.error||duplicates.error)return out({error:'Unable to load your listing.'},503);
   const eligible=marketplaceListingEligible(p,true,!!duplicates.data?.length);
-  return out({listing:listing.data,legacy:legacy.data||[],eligible,passport:{name:p.professional_name||[p.first_name,p.last_name].filter(Boolean).join(' '),title:p.primary_role,city:p.city,state:p.state,bio:p.bio||''},status:p.application_status});
+  return out({listing:listing.data,legacy:legacy.data||[],eligible,suggestedServices:suggestedMarketplaceServices(p.talent_categories,[p.primary_role,...(Array.isArray(p.secondary_roles)?p.secondary_roles:[])]),passport:{name:p.professional_name||[p.first_name,p.last_name].filter(Boolean).join(' '),title:p.primary_role,city:p.city,state:p.state,bio:p.bio||''},status:p.application_status});
  }catch{return out({error:'Unable to open listing management.'},503)}
 }
 export async function POST(req:NextRequest){
@@ -51,3 +52,4 @@ export async function POST(req:NextRequest){
   return out({ok:true,id:data});
  }catch{return out({error:'Unable to save your listing.'},503)}
 }
+
